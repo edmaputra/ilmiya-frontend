@@ -188,11 +188,14 @@ class _SchoolsCampusesScreenState extends State<SchoolsCampusesScreen>
     // wildcard permissions resolve inside ActionPermissions.
     bool can(String permission) =>
         ActionPermissions.can(auth, permission, allowTenantAdmin: true);
-    final canRegisterCampus = can(AppPermissions.schoolCampusCreate);
+    final canCreateCampus = can(AppPermissions.schoolCampusCreate) ||
+        can(AppPermissions.schoolProfileWrite) ||
+        can(AppPermissions.tenantWrite);
     final canRegisterFoundation = can(AppPermissions.tenantWrite);
     final canEditProfile = can(AppPermissions.schoolProfileWrite);
-    final canManageSettings = can(AppPermissions.schoolSettingsManage);
-    final canToggleStatus = can(AppPermissions.schoolStatusManage);
+    final canConfigureSettings = can(AppPermissions.schoolSettingsManage);
+    final canToggleStatus = can(AppPermissions.schoolStatusManage) ||
+        can(AppPermissions.schoolProfileWrite);
 
     if (_isLoading) {
       return Center(child: CircularProgressIndicator(color: c.primary));
@@ -309,6 +312,10 @@ class _SchoolsCampusesScreenState extends State<SchoolsCampusesScreen>
                   selectedStatusFilter: _selectedStatusFilter,
                   selectedFoundationFilter: effectiveFoundationFilter,
                   currentTenantId: auth.tenantId,
+                  canCreateCampus: canCreateCampus,
+                  canEditProfile: canEditProfile,
+                  canConfigureSettings: canConfigureSettings,
+                  canToggleStatus: canToggleStatus,
                   onSearchChanged: (v) => setState(() => _searchQuery = v),
                   onStatusFilterChanged: (st) =>
                       setState(() => _selectedStatusFilter = st),
@@ -321,16 +328,14 @@ class _SchoolsCampusesScreenState extends State<SchoolsCampusesScreen>
                   onToggleStatus: _toggleSchoolStatus,
                   onAddCampus: (tenantId) => _showRegisterSchoolDialog(
                       tenantId.isEmpty ? null : tenantId),
-                  canRegisterCampus: canRegisterCampus,
                   canRegisterFoundation: canRegisterFoundation,
-                  canEditProfile: canEditProfile,
-                  canManageSettings: canManageSettings,
-                  canToggleStatus: canToggleStatus,
                 ),
                 TenantInspectorTab(
                   schools:
                       filteredSchools.isNotEmpty ? filteredSchools : _schools,
                   inspectedSchool: _inspectedSchool,
+                  canEditProfile: canEditProfile,
+                  canConfigureSettings: canConfigureSettings,
                   onSelectSchool: (newId) {
                     setState(() {
                       _inspectedSchool = _schools.firstWhere(
@@ -339,8 +344,6 @@ class _SchoolsCampusesScreenState extends State<SchoolsCampusesScreen>
                   },
                   onEditProfile: _showEditProfileDialog,
                   onSettings: _showSettingsDialog,
-                  canEditProfile: canEditProfile,
-                  canManageSettings: canManageSettings,
                 ),
               ],
             ),

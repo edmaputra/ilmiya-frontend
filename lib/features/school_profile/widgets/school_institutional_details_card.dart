@@ -3,6 +3,7 @@ import 'package:kite_ui/kite_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/models/school.dart';
+import '../../../shared_widgets/institution_avatar.dart';
 
 class SchoolInstitutionalDetailsCard extends StatelessWidget {
   final SchoolResponse profile;
@@ -23,8 +24,15 @@ class SchoolInstitutionalDetailsCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(LucideIcons.landmark, color: c.foreground, size: 18),
-              const SizedBox(width: 8),
+              InstitutionAvatar(
+                logoUrl: profile.logoUrl,
+                name: profile.name,
+                fallbackIcon: LucideIcons.landmark,
+                size: 32,
+                borderRadius: 8,
+                iconSize: 16,
+              ),
+              const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   'Institutional Details',

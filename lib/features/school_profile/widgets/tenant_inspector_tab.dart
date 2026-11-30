@@ -10,21 +10,21 @@ import 'tenant_operational_policies_card.dart';
 class TenantInspectorTab extends StatelessWidget {
   final List<SchoolResponse> schools;
   final SchoolResponse? inspectedSchool;
+  final bool canEditProfile;
+  final bool canConfigureSettings;
   final ValueChanged<String> onSelectSchool;
   final ValueChanged<SchoolResponse> onEditProfile;
   final ValueChanged<SchoolResponse> onSettings;
-  final bool canEditProfile;
-  final bool canManageSettings;
 
   const TenantInspectorTab({
     super.key,
     required this.schools,
     required this.inspectedSchool,
+    this.canEditProfile = true,
+    this.canConfigureSettings = true,
     required this.onSelectSchool,
     required this.onEditProfile,
     required this.onSettings,
-    required this.canEditProfile,
-    required this.canManageSettings,
   });
 
   @override
@@ -168,8 +168,8 @@ class TenantInspectorTab extends StatelessWidget {
               final leftCard = TenantIdentityCard(school: inspected);
               final rightCard = TenantOperationalPoliciesCard(
                 school: inspected,
+                canConfigureSettings: canConfigureSettings,
                 onSettings: onSettings,
-                canManageSettings: canManageSettings,
               );
 
               if (isWide) {

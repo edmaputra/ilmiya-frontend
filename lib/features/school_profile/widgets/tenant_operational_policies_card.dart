@@ -17,14 +17,14 @@ class TenantOperationalPoliciesCard extends StatelessWidget {
   ];
 
   final SchoolResponse school;
+  final bool canConfigureSettings;
   final ValueChanged<SchoolResponse> onSettings;
-  final bool canManageSettings;
 
   const TenantOperationalPoliciesCard({
     super.key,
     required this.school,
+    this.canConfigureSettings = true,
     required this.onSettings,
-    required this.canManageSettings,
   });
 
   @override
@@ -47,7 +47,7 @@ class TenantOperationalPoliciesCard extends StatelessWidget {
                   style: t.large.copyWith(fontWeight: FontWeight.bold),
                 ),
               ),
-              if (canManageSettings) ...[
+              if (canConfigureSettings) ...[
                 const SizedBox(width: 8),
                 TextButton.icon(
                   onPressed: () => onSettings(school),

@@ -5,10 +5,12 @@ import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_permissions.dart';
 import '../../../core/models/iam.dart';
+import '../../../core/models/password_policy.dart';
 import '../../../core/models/school.dart';
 import '../../../core/services/api_client.dart';
 import '../../../core/services/iam_service.dart';
 import '../../../core/services/school_service.dart';
+import '../../../core/utils/app_toast.dart';
 import '../../../shared_widgets/tenant_session_required_view.dart';
 import '../../../state/action_permissions.dart';
 import '../../../state/auth_notifier.dart';
@@ -22,9 +24,12 @@ import '../dialogs/edit_scope_dialog.dart';
 import '../dialogs/edit_user_dialog.dart';
 import '../widgets/iam_access_restricted_view.dart';
 import '../widgets/iam_groups_tab.dart';
+import '../widgets/iam_password_policy_tab.dart';
 import '../widgets/iam_roles_tab.dart';
 import '../widgets/iam_scopes_tab.dart';
 import '../widgets/iam_users_tab.dart';
+
+enum _IamTabType { users, roles, groups, scopes, passwordPolicy }
 
 class IamManagementScreen extends StatefulWidget {
   const IamManagementScreen({super.key});
@@ -33,24 +38,96 @@ class IamManagementScreen extends StatefulWidget {
   State<IamManagementScreen> createState() => _IamManagementScreenState();
 }
 
-class _IamManagementScreenState extends State<IamManagementScreen> {
+class _IamManagementScreenState extends State<IamManagementScreen>
+    with TickerProviderStateMixin {
+  late TabController _tabController;
+  List<_IamTabType> _visibleTabs = [
+    _IamTabType.users,
+    _IamTabType.roles,
+    _IamTabType.groups,
+    _IamTabType.scopes,
+    _IamTabType.passwordPolicy,
+  ];
+
   List<UserResponse> _users = [];
   List<RoleResponse> _roles = [];
   List<GroupResponse> _groups = [];
   List<ScopeTreeNode> _scopes = [];
   List<SchoolResponse> _schools = [];
   List<ScopeTreeNode> _rawTenantScopes = [];
+  PasswordPolicyResponse? _passwordPolicy;
   Map<String, UserRoleAssignmentResponse> _userAssignments = {};
   Map<String, List<RoleResponse>> _userRolesMap = {};
   bool _isLoading = true;
+  bool _isSavingPolicy = false;
   String _searchQuery = '';
 
   String? _lastTenantId;
 
   @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(length: _visibleTabs.length, vsync: this);
+  }
+
+  List<_IamTabType> _computeVisibleTabs(AuthNotifier auth) {
+    final isAdmin = auth.hasRole('SUPERADMIN') ||
+        auth.hasRole('TENANT_ADMIN') ||
+        auth.hasPermission(AppPermissions.all);
+    final tabs = <_IamTabType>[];
+
+    if (isAdmin || auth.hasAnyPermission(AppPermissions.iamUsersTabView)) {
+      tabs.add(_IamTabType.users);
+    }
+    if (isAdmin || auth.hasAnyPermission(AppPermissions.iamRolesTabView)) {
+      tabs.add(_IamTabType.roles);
+    }
+    if (isAdmin || auth.hasAnyPermission(AppPermissions.iamGroupsTabView)) {
+      tabs.add(_IamTabType.groups);
+    }
+    if (isAdmin || auth.hasAnyPermission(AppPermissions.iamScopesTabView)) {
+      tabs.add(_IamTabType.scopes);
+    }
+    if (isAdmin ||
+        auth.hasAnyPermission(AppPermissions.iamPasswordPolicyTabView)) {
+      tabs.add(_IamTabType.passwordPolicy);
+    }
+
+    // Mock mode keeps every tab explorable for demos and scope-filtering tests.
+    if (tabs.isEmpty && apiClient.isMockMode) {
+      return [
+        _IamTabType.users,
+        _IamTabType.roles,
+        _IamTabType.groups,
+        _IamTabType.scopes,
+        _IamTabType.passwordPolicy,
+      ];
+    }
+    return tabs;
+  }
+
+  void _syncTabController(List<_IamTabType> newTabs) {
+    if (_visibleTabs.length == newTabs.length &&
+        _visibleTabs.asMap().entries.every((e) => e.value == newTabs[e.key])) {
+      return;
+    }
+    final oldIndex = _tabController.index;
+    _tabController.dispose();
+    _visibleTabs = newTabs;
+    _tabController = TabController(
+      length: newTabs.isEmpty ? 1 : newTabs.length,
+      vsync: this,
+      initialIndex: newTabs.isEmpty ? 0 : oldIndex.clamp(0, newTabs.length - 1),
+    );
+  }
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final currentTenantId = context.watch<AuthNotifier>().tenantId;
+    final auth = context.watch<AuthNotifier>();
+    final newTabs = _computeVisibleTabs(auth);
+    _syncTabController(newTabs);
+    final currentTenantId = auth.tenantId;
     if (_lastTenantId != currentTenantId) {
       _lastTenantId = currentTenantId;
       _loadAllIamData();
@@ -68,6 +145,7 @@ class _IamManagementScreenState extends State<IamManagementScreen> {
           _roles = [];
           _groups = [];
           _scopes = [];
+          _passwordPolicy = null;
           _userAssignments = {};
           _userRolesMap = {};
         });
@@ -102,6 +180,10 @@ class _IamManagementScreenState extends State<IamManagementScreen> {
           debugPrint('Error loading schools: $e');
           return <SchoolResponse>[];
         }),
+        iamService.getPasswordPolicy(tenantId: tId).catchError((e) {
+          debugPrint('Error loading password policy: $e');
+          return PasswordPolicyResponse.defaultPolicy(tenantId: tId);
+        }),
       ]);
 
       final users = results[0] as List<UserResponse>;
@@ -109,6 +191,7 @@ class _IamManagementScreenState extends State<IamManagementScreen> {
       final groups = results[2] as List<GroupResponse>;
       final rawScopes = results[3] as List<ScopeTreeNode>;
       final schools = results[4] as List<SchoolResponse>;
+      final passwordPolicy = results[5] as PasswordPolicyResponse;
 
       // Filter schools and scope tree based on user's authorized scope path boundary
       _schools = _filterSchoolsForActor(schools, rawScopes, auth);
@@ -226,6 +309,7 @@ class _IamManagementScreenState extends State<IamManagementScreen> {
           _groups = groups;
           _scopes = scopes;
           _rawTenantScopes = rawScopes;
+          _passwordPolicy = passwordPolicy;
           _userAssignments = assignments;
           _userRolesMap = userRolesMap;
           _isLoading = false;
@@ -233,6 +317,27 @@ class _IamManagementScreenState extends State<IamManagementScreen> {
       }
     } catch (_) {
       if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _savePasswordPolicy(UpdatePasswordPolicyRequest req) async {
+    final tId = context.read<AuthNotifier>().tenantId;
+    setState(() => _isSavingPolicy = true);
+    try {
+      final updated = await iamService.updatePasswordPolicy(req, tenantId: tId);
+      if (mounted) {
+        setState(() {
+          _passwordPolicy = updated;
+          _isSavingPolicy = false;
+        });
+        AppToast.showSuccess(
+            context, 'Tenant password policy updated successfully.');
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isSavingPolicy = false);
+        AppToast.showError(context, 'Failed to save password policy: $e');
+      }
     }
   }
 
@@ -638,13 +743,13 @@ class _IamManagementScreenState extends State<IamManagementScreen> {
       );
     }
 
-    // RBAC Security Check — any permission in the IAM domain grants entry.
-    if (!apiClient.isMockMode &&
-        !auth.hasAnyPermission(AppPermissions.iamView)) {
+    // Screen entry: at least one permission in the IAM domain (mirrored by
+    // _computeVisibleTabs). Mock mode keeps the console explorable.
+    if (!apiClient.isMockMode && _visibleTabs.isEmpty) {
       return IamAccessRestrictedView(auth: auth);
     }
 
-    // Each button is guarded by its own specific permission code; the
+    // Each action is guarded by its own concrete permission code. The
     // TENANT_ADMIN fallback preserves the documented administrative role.
     bool can(String permission) =>
         ActionPermissions.can(auth, permission, allowTenantAdmin: true);
@@ -662,6 +767,8 @@ class _IamManagementScreenState extends State<IamManagementScreen> {
     final canEditScope =
         can(AppPermissions.iamScopeUpdate) || can(AppPermissions.iamScopeMove);
     final canDeleteScope = can(AppPermissions.iamScopeDelete);
+    final canEditPasswordPolicy = can(AppPermissions.tenantPasswordPolicyWrite);
+
     final isTenantAdmin =
         auth.hasRole('SUPERADMIN') || auth.hasRole('TENANT_ADMIN');
     final isCampusAdmin =
@@ -682,181 +789,173 @@ class _IamManagementScreenState extends State<IamManagementScreen> {
           u.email.toLowerCase().contains(_searchQuery.toLowerCase());
     }).toList();
 
-    // Sub-tabs follow the same rule: at least one permission in the domain
-    // exposes the tab. TENANT_ADMIN keeps the documented fallback. Mock mode
-    // mirrors the screen-level RBAC bypass so scope-filtering demos remain
-    // explorable.
-    final showAllTabs = apiClient.isMockMode;
-    final tabs = <({IconData icon, String label, Widget view})>[
-      if (showAllTabs ||
-          auth.hasAnyPermission(AppPermissions.iamUsersTabView) ||
-          auth.hasRole('TENANT_ADMIN'))
-        (
-          icon: LucideIcons.users,
-          label: 'Users',
-          view: IamUsersTab(
-            users: filteredUsers,
-            userRoles: _userRolesMap,
-            searchQuery: _searchQuery,
-            canCreate: canCreateUser,
-            canEdit: canEditUser,
-            canUpdateStatus: canUpdateUserStatus,
-            canAssign: canAssignRole,
-            canDelete: canDeleteUser,
-            userAssignments: _userAssignments,
-            roles: _roles,
-            scopes: _scopes,
-            onSearchChanged: (v) => setState(() => _searchQuery = v),
-            onCreateUser: _showCreateUserDialog,
-            onEditUser: _showEditUserDialog,
-            onAssignRole: _showAssignRoleDialog,
-            onDeleteUser: _deleteUser,
-            onDataReload: _loadAllIamData,
-          ),
-        ),
-      if (showAllTabs ||
-          auth.hasAnyPermission(AppPermissions.iamRolesTabView) ||
-          auth.hasRole('TENANT_ADMIN'))
-        (
-          icon: LucideIcons.shieldCheck,
-          label: 'Roles & RBAC',
-          view: IamRolesTab(
-            roles: _roles,
-            canCreateRole: canCreateRole,
-            onCreateRole: _showCreateRoleDialog,
-            onEditRole: _showEditRoleDialog,
-            onDeleteRole: _deleteRole,
-            canEditRole: canEditRole,
-            canDeleteRole: canDeleteRole,
-          ),
-        ),
-      if (showAllTabs ||
-          auth.hasAnyPermission(AppPermissions.iamGroupsTabView) ||
-          auth.hasRole('TENANT_ADMIN'))
-        (
-          icon: LucideIcons.layers,
-          label: 'Groups',
-          view: IamGroupsTab(
-            groups: _groups,
-            users: _users,
-            roles: _roles,
-            scopes: _scopes,
-            canCreateGroup: canCreateGroup,
-            onCreateGroup: _showCreateGroupDialog,
-            onGroupChanged: _loadAllIamData,
-          ),
-        ),
-      if (showAllTabs ||
-          auth.hasAnyPermission(AppPermissions.iamScopesTabView) ||
-          auth.hasRole('TENANT_ADMIN'))
-        (
-          icon: LucideIcons.gitBranch,
-          label: 'Scope Tree',
-          view: IamScopesTab(
-            scopes: _scopes,
-            schools: _schools,
-            tenantId: auth.tenantId,
-            canCreateScope: canCreateScope,
-            canEditScope: canEditScope,
-            canDeleteScope: canDeleteScope,
-            canCreateRootScope: canCreateRootScope,
-            isTenantWideAdmin: isTenantWideAdmin,
-            lockedSchoolId: lockedSchoolId,
-            onCreateRootScope: (school) => _showCreateScopeDialog(
-              parentId: null,
-              school: school,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isNarrow = constraints.maxWidth < 720;
+        final titleColumn = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Identity & Access Management (IAM)',
+              style: (isNarrow ? t.h3 : t.h2)
+                  .copyWith(fontWeight: FontWeight.bold),
             ),
-            onAddChildScope: (parentId, node, school) => _showCreateScopeDialog(
-              parentId: parentId,
-              parentNode: node,
-              school: school,
-            ),
-            onEditScope: _showEditScopeDialog,
-            onDeleteScope: _handleDeleteScope,
-          ),
-        ),
-    ];
-
-    if (tabs.isEmpty) {
-      return IamAccessRestrictedView(auth: auth);
-    }
-
-    return DefaultTabController(
-      key: ValueKey(tabs.length),
-      length: tabs.length,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final isNarrow = constraints.maxWidth < 720;
-          final titleColumn = Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+            if (!isNarrow) ...[
+              const SizedBox(height: 2),
               Text(
-                'Identity & Access Management (IAM)',
-                style: (isNarrow ? t.h3 : t.h2)
-                    .copyWith(fontWeight: FontWeight.bold),
+                'Enterprise ed-iam security console: Users, RBAC Matrix, Directory Groups, and Scopes.',
+                style: t.muted,
               ),
-              if (!isNarrow) ...[
-                const SizedBox(height: 2),
-                Text(
-                  'Enterprise ed-iam security console: Users, RBAC Matrix, Directory Groups, and Scopes.',
-                  style: t.muted,
-                ),
-              ],
             ],
-          );
+          ],
+        );
 
-          final tabBar = ConstrainedBox(
-            constraints:
-                BoxConstraints(maxWidth: isNarrow ? double.infinity : 480),
-            child: TabBar(
-              isScrollable: true,
-              indicatorColor: c.primary,
-              labelColor: c.foreground,
-              unselectedLabelColor: c.mutedForeground,
-              tabs: [
-                for (final tab in tabs)
-                  Tab(icon: Icon(tab.icon, size: 16), text: tab.label),
-              ],
-            ),
-          );
+        final tabBar = ConstrainedBox(
+          constraints:
+              BoxConstraints(maxWidth: isNarrow ? double.infinity : 600),
+          child: TabBar(
+            controller: _tabController,
+            isScrollable: true,
+            indicatorColor: c.primary,
+            labelColor: c.foreground,
+            unselectedLabelColor: c.mutedForeground,
+            tabs: _visibleTabs.map((tabType) {
+              switch (tabType) {
+                case _IamTabType.users:
+                  return const Tab(
+                      icon: Icon(LucideIcons.users, size: 16), text: 'Users');
+                case _IamTabType.roles:
+                  return const Tab(
+                      icon: Icon(LucideIcons.shieldCheck, size: 16),
+                      text: 'Roles & RBAC');
+                case _IamTabType.groups:
+                  return const Tab(
+                      icon: Icon(LucideIcons.layers, size: 16), text: 'Groups');
+                case _IamTabType.scopes:
+                  return const Tab(
+                      icon: Icon(LucideIcons.gitBranch, size: 16),
+                      text: 'Scope Tree');
+                case _IamTabType.passwordPolicy:
+                  return const Tab(
+                      icon: Icon(LucideIcons.keyRound, size: 16),
+                      text: 'Password Policy');
+              }
+            }).toList(),
+          ),
+        );
 
-          return Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: isNarrow ? 12 : 20,
-              vertical: isNarrow ? 10 : 20,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (isNarrow)
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      titleColumn,
-                      const SizedBox(height: 10),
-                      tabBar,
-                    ],
-                  )
-                else
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(child: titleColumn),
-                      const SizedBox(width: 16),
-                      tabBar,
-                    ],
-                  ),
-                const SizedBox(height: 12),
-                Expanded(
-                  child: TabBarView(
-                    children: [for (final tab in tabs) tab.view],
-                  ),
+        return Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: isNarrow ? 12 : 20,
+            vertical: isNarrow ? 10 : 20,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (isNarrow)
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    titleColumn,
+                    const SizedBox(height: 10),
+                    tabBar,
+                  ],
+                )
+              else
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(child: titleColumn),
+                    const SizedBox(width: 16),
+                    tabBar,
+                  ],
                 ),
-              ],
-            ),
-          );
-        },
-      ),
+              const SizedBox(height: 12),
+              Expanded(
+                child: TabBarView(
+                  controller: _tabController,
+                  children: _visibleTabs.map((tabType) {
+                    switch (tabType) {
+                      case _IamTabType.users:
+                        return IamUsersTab(
+                          users: filteredUsers,
+                          userRoles: _userRolesMap,
+                          searchQuery: _searchQuery,
+                          canCreate: canCreateUser,
+                          canEdit: canEditUser,
+                          canUpdateStatus: canUpdateUserStatus,
+                          canAssign: canAssignRole,
+                          canDelete: canDeleteUser,
+                          userAssignments: _userAssignments,
+                          roles: _roles,
+                          scopes: _scopes,
+                          onSearchChanged: (v) =>
+                              setState(() => _searchQuery = v),
+                          onCreateUser: _showCreateUserDialog,
+                          onEditUser: _showEditUserDialog,
+                          onAssignRole: _showAssignRoleDialog,
+                          onDeleteUser: _deleteUser,
+                          onDataReload: _loadAllIamData,
+                        );
+                      case _IamTabType.roles:
+                        return IamRolesTab(
+                          roles: _roles,
+                          canCreateRole: canCreateRole,
+                          onCreateRole: _showCreateRoleDialog,
+                          onEditRole: _showEditRoleDialog,
+                          onDeleteRole: _deleteRole,
+                          canEditRole: canEditRole,
+                          canDeleteRole: canDeleteRole,
+                        );
+                      case _IamTabType.groups:
+                        return IamGroupsTab(
+                          groups: _groups,
+                          users: _users,
+                          roles: _roles,
+                          scopes: _scopes,
+                          canCreateGroup: canCreateGroup,
+                          onCreateGroup: _showCreateGroupDialog,
+                          onGroupChanged: _loadAllIamData,
+                        );
+                      case _IamTabType.scopes:
+                        return IamScopesTab(
+                          scopes: _scopes,
+                          schools: _schools,
+                          tenantId: auth.tenantId,
+                          canCreateScope: canCreateScope,
+                          canEditScope: canEditScope,
+                          canDeleteScope: canDeleteScope,
+                          canCreateRootScope: canCreateRootScope,
+                          isTenantWideAdmin: isTenantWideAdmin,
+                          lockedSchoolId: lockedSchoolId,
+                          onCreateRootScope: (school) => _showCreateScopeDialog(
+                            parentId: null,
+                            school: school,
+                          ),
+                          onAddChildScope: (parentId, node, school) =>
+                              _showCreateScopeDialog(
+                            parentId: parentId,
+                            parentNode: node,
+                            school: school,
+                          ),
+                          onEditScope: _showEditScopeDialog,
+                          onDeleteScope: _handleDeleteScope,
+                        );
+                      case _IamTabType.passwordPolicy:
+                        return IamPasswordPolicyTab(
+                          policy: _passwordPolicy,
+                          canEdit: canEditPasswordPolicy,
+                          isSaving: _isSavingPolicy,
+                          onSave: _savePasswordPolicy,
+                        );
+                    }
+                  }).toList(),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

@@ -41,6 +41,7 @@ class _EditInstitutionalProfileDialogState
   late final TextEditingController _emailCtrl;
   late final TextEditingController _phoneCtrl;
   late final TextEditingController _npsnCtrl;
+  late final TextEditingController _logoUrlCtrl;
   late String _accredStatus;
 
   @override
@@ -52,6 +53,7 @@ class _EditInstitutionalProfileDialogState
     _phoneCtrl = TextEditingController(text: widget.profile.contactPhone);
     _npsnCtrl = TextEditingController(
         text: widget.profile.governmentRegistrationNumber ?? '');
+    _logoUrlCtrl = TextEditingController(text: widget.profile.logoUrl ?? '');
     _accredStatus = widget.profile.accreditationStatus ?? 'ACCREDITED_A';
   }
 
@@ -62,6 +64,7 @@ class _EditInstitutionalProfileDialogState
     _emailCtrl.dispose();
     _phoneCtrl.dispose();
     _npsnCtrl.dispose();
+    _logoUrlCtrl.dispose();
     super.dispose();
   }
 
@@ -72,6 +75,9 @@ class _EditInstitutionalProfileDialogState
         address: _addrCtrl.text.trim(),
         contactEmail: _emailCtrl.text.trim(),
         contactPhone: _phoneCtrl.text.trim(),
+        logoUrl: _logoUrlCtrl.text.trim().isNotEmpty
+            ? _logoUrlCtrl.text.trim()
+            : null,
         governmentRegistrationNumber:
             _npsnCtrl.text.trim().isNotEmpty ? _npsnCtrl.text.trim() : null,
         accreditationStatus: _accredStatus,
@@ -130,6 +136,14 @@ class _EditInstitutionalProfileDialogState
               controller: _npsnCtrl,
               decoration:
                   const InputDecoration(labelText: 'Govt Reg Number (NPSN)'),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _logoUrlCtrl,
+              decoration: const InputDecoration(
+                labelText: 'School Logo / Icon URL',
+                hintText: 'https://example.com/school-logo.png',
+              ),
             ),
             const SizedBox(height: 10),
             DropdownButtonFormField<String>(

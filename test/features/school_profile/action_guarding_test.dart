@@ -60,7 +60,7 @@ void main() {
         onAddCampus: (_) {},
         canAddCampus: false,
         canEditProfile: false,
-        canManageSettings: false,
+        canConfigureSettings: false,
         canToggleStatus: false,
       )));
       await tester.pumpAndSettle();
@@ -81,7 +81,7 @@ void main() {
         onAddCampus: (_) {},
         canAddCampus: false,
         canEditProfile: true,
-        canManageSettings: false,
+        canConfigureSettings: false,
         canToggleStatus: false,
       )));
       await tester.pumpAndSettle();
@@ -124,7 +124,7 @@ void main() {
       await tester.pumpWidget(_host(TenantOperationalPoliciesCard(
         school: _school,
         onSettings: (_) {},
-        canManageSettings: false,
+        canConfigureSettings: false,
       )));
       await tester.pumpAndSettle();
 
@@ -148,10 +148,10 @@ void main() {
         onEditProfile: (_) {},
         onSettings: (_) {},
         onToggleStatus: (_) {},
-        canRegisterCampus: false,
+        canCreateCampus: false,
         canRegisterFoundation: false,
         canEditProfile: false,
-        canManageSettings: false,
+        canConfigureSettings: false,
         canToggleStatus: false,
       )));
       await tester.pumpAndSettle();

@@ -106,8 +106,11 @@ class _SchoolProfileScreenState extends State<SchoolProfileScreen> {
     final t = KiteText.of(context);
     final auth = context.watch<AuthNotifier>();
     final p = _profile ?? SchoolResponse.empty();
+    // Catalog-based action guard; SCHOOL_ADMIN keeps the documented local
+    // profile/settings fallback added for school-level administrators.
     bool can(String permission) =>
-        ActionPermissions.can(auth, permission, allowTenantAdmin: true);
+        ActionPermissions.can(auth, permission, allowTenantAdmin: true) ||
+        auth.hasRole('SCHOOL_ADMIN');
     final canEditProfile =
         p.name.isNotEmpty && can(AppPermissions.schoolProfileWrite);
     final canManageSettings =

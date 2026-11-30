@@ -2,6 +2,7 @@ import '../models/school.dart';
 import '../models/tenant.dart';
 import '../models/academic_year.dart';
 import '../models/iam.dart';
+import '../models/password_policy.dart';
 
 const String DEFAULT_TENANT_ID = 'tenant-lincoln-high-001';
 
@@ -21,12 +22,41 @@ class MockStorageService {
   late List<UserRoleAssignmentResponse> _userRoleAssignments;
   late Map<String, Set<String>> _groupMembers;
   late List<GroupRoleAssignmentResponse> _groupRoleAssignments;
+  late Map<String, PasswordPolicyResponse> _passwordPolicies;
 
   MockStorageService._internal() {
     reset();
   }
 
   void reset() {
+    _passwordPolicies = {
+      DEFAULT_TENANT_ID: const PasswordPolicyResponse(
+        tenantId: DEFAULT_TENANT_ID,
+        minLength: 10,
+        requireUppercase: true,
+        requireLowercase: true,
+        requireNumbers: true,
+        requireSpecialCharacters: true,
+        expiryDays: 90,
+        maxFailedAttempts: 5,
+        lockoutDurationMinutes: 15,
+        preventReuse: 3,
+        updatedAt: '2026-01-01T00:00:00Z',
+      ),
+      'tenant-sma1-ilmiya-002': const PasswordPolicyResponse(
+        tenantId: 'tenant-sma1-ilmiya-002',
+        minLength: 8,
+        requireUppercase: true,
+        requireLowercase: true,
+        requireNumbers: true,
+        requireSpecialCharacters: false,
+        expiryDays: 180,
+        maxFailedAttempts: 5,
+        lockoutDurationMinutes: 30,
+        preventReuse: 2,
+        updatedAt: '2026-01-01T00:00:00Z',
+      ),
+    };
     _groupMembers = {
       'grp-stem-faculty': {'u-33333333-3333-3333-3333-333333333333'},
       'grp-grade-10': {'u-44444444-4444-4444-4444-444444444444'},
@@ -1654,6 +1684,38 @@ class MockStorageService {
       }
     }
     return false;
+  }
+
+  PasswordPolicyResponse getPasswordPolicy(String tenantId) {
+    final effectiveTenant = (tenantId.isEmpty || tenantId == 'platform')
+        ? DEFAULT_TENANT_ID
+        : tenantId;
+    return _passwordPolicies.putIfAbsent(
+      effectiveTenant,
+      () => PasswordPolicyResponse.defaultPolicy(tenantId: effectiveTenant),
+    );
+  }
+
+  PasswordPolicyResponse updatePasswordPolicy(
+      String tenantId, UpdatePasswordPolicyRequest req) {
+    final effectiveTenant = (tenantId.isEmpty || tenantId == 'platform')
+        ? DEFAULT_TENANT_ID
+        : tenantId;
+    final updated = PasswordPolicyResponse(
+      tenantId: effectiveTenant,
+      minLength: req.minLength,
+      requireUppercase: req.requireUppercase,
+      requireLowercase: req.requireLowercase,
+      requireNumbers: req.requireNumbers,
+      requireSpecialCharacters: req.requireSpecialCharacters,
+      expiryDays: req.expiryDays,
+      maxFailedAttempts: req.maxFailedAttempts,
+      lockoutDurationMinutes: req.lockoutDurationMinutes,
+      preventReuse: req.preventReuse,
+      updatedAt: DateTime.now().toIso8601String(),
+    );
+    _passwordPolicies[effectiveTenant] = updated;
+    return updated;
   }
 }
 

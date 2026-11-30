@@ -36,10 +36,12 @@ class AppNavigationGuard {
     switch (tab) {
       case schoolProfileTab:
         return auth.hasAnyPermission(AppPermissions.schoolProfileView) ||
-            auth.hasRole('TENANT_ADMIN');
+            auth.hasRole('TENANT_ADMIN') ||
+            auth.hasRole('SCHOOL_ADMIN');
       case academicYearsTab:
         return auth.hasAnyPermission(AppPermissions.academicYearsView) ||
-            auth.hasRole('TENANT_ADMIN');
+            auth.hasRole('TENANT_ADMIN') ||
+            auth.hasRole('SCHOOL_ADMIN');
       case iamTab:
         return auth.hasAnyPermission(AppPermissions.iamView) ||
             auth.hasRole('TENANT_ADMIN');

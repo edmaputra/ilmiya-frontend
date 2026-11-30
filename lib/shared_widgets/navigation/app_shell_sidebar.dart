@@ -9,6 +9,7 @@ import '../../state/app_navigation_guard.dart';
 import '../../state/app_state.dart';
 import '../../state/auth_notifier.dart';
 import '../ilmiya_logo.dart';
+import '../institution_avatar.dart';
 import 'app_shell_nav_tile.dart';
 import 'app_shell_sidebar_footer.dart';
 import 'app_shell_tenant_dialog.dart';
@@ -139,10 +140,16 @@ class AppShellSidebar extends StatelessWidget {
                   ),
                   child: Row(
                     children: [
-                      const Icon(
-                        LucideIcons.building,
-                        size: 14,
-                        color: AppColors.forestSage,
+                      InstitutionAvatar(
+                        logoUrl:
+                            auth.isPlatformSession ? null : auth.tenantLogoUrl,
+                        name: tenantDisplayName,
+                        fallbackIcon: auth.isPlatformSession
+                            ? LucideIcons.building2
+                            : LucideIcons.landmark,
+                        size: 26,
+                        borderRadius: 6,
+                        iconSize: 14,
                       ),
                       const SizedBox(width: 8),
                       Expanded(

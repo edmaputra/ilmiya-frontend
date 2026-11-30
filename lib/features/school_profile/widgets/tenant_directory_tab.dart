@@ -16,6 +16,10 @@ class TenantDirectoryTab extends StatelessWidget {
   final String selectedStatusFilter;
   final String? selectedFoundationFilter;
   final String currentTenantId;
+  final bool canCreateCampus;
+  final bool canEditProfile;
+  final bool canConfigureSettings;
+  final bool canToggleStatus;
   final ValueChanged<String> onSearchChanged;
   final ValueChanged<String> onStatusFilterChanged;
   final ValueChanged<String?>? onFoundationFilterChanged;
@@ -25,11 +29,7 @@ class TenantDirectoryTab extends StatelessWidget {
   final ValueChanged<SchoolResponse> onSettings;
   final ValueChanged<SchoolResponse> onToggleStatus;
   final ValueChanged<String>? onAddCampus;
-  final bool canRegisterCampus;
   final bool canRegisterFoundation;
-  final bool canEditProfile;
-  final bool canManageSettings;
-  final bool canToggleStatus;
 
   const TenantDirectoryTab({
     super.key,
@@ -40,6 +40,10 @@ class TenantDirectoryTab extends StatelessWidget {
     required this.selectedStatusFilter,
     this.selectedFoundationFilter,
     required this.currentTenantId,
+    this.canCreateCampus = true,
+    this.canEditProfile = true,
+    this.canConfigureSettings = true,
+    this.canToggleStatus = true,
     required this.onSearchChanged,
     required this.onStatusFilterChanged,
     this.onFoundationFilterChanged,
@@ -49,11 +53,7 @@ class TenantDirectoryTab extends StatelessWidget {
     required this.onSettings,
     required this.onToggleStatus,
     this.onAddCampus,
-    required this.canRegisterCampus,
     required this.canRegisterFoundation,
-    required this.canEditProfile,
-    required this.canManageSettings,
-    required this.canToggleStatus,
   });
 
   @override
@@ -236,7 +236,7 @@ class TenantDirectoryTab extends StatelessWidget {
                       }),
                     ],
                   ),
-                  if (canRegisterCampus || canRegisterFoundation)
+                  if (canCreateCampus || canRegisterFoundation)
                     FilledButton.icon(
                       style: FilledButton.styleFrom(
                         backgroundColor: AppColors.forestSage,
@@ -246,7 +246,7 @@ class TenantDirectoryTab extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 14, vertical: 10),
                       ),
-                      onPressed: canRegisterCampus
+                      onPressed: canCreateCampus
                           ? () => onAddCampus?.call(
                                 selectedFoundationFilter != 'ALL'
                                     ? selectedFoundationFilter ?? ''
@@ -255,7 +255,7 @@ class TenantDirectoryTab extends StatelessWidget {
                           : onRegisterTenant,
                       icon: const Icon(LucideIcons.plus, size: 16),
                       label: Text(
-                        canRegisterCampus
+                        canCreateCampus
                             ? 'Register School Campus'
                             : 'Register Foundation / Tenant',
                         style: const TextStyle(
@@ -298,15 +298,15 @@ class TenantDirectoryTab extends StatelessWidget {
                   school: s,
                   parentTenant: parent,
                   isCurrentTenant: s.tenantId == currentTenantId,
+                  canEditProfile: canEditProfile,
+                  canConfigureSettings: canConfigureSettings,
+                  canToggleStatus: canToggleStatus,
                   onSwitchTenant: onSwitchTenant,
                   onEditProfile: onEditProfile,
                   onSettings: onSettings,
                   onToggleStatus: onToggleStatus,
-                  onAddCampus: onAddCampus,
-                  canAddCampus: canRegisterCampus,
-                  canEditProfile: canEditProfile,
-                  canManageSettings: canManageSettings,
-                  canToggleStatus: canToggleStatus,
+                  onAddCampus: canCreateCampus ? onAddCampus : null,
+                  canAddCampus: canCreateCampus,
                 ),
               );
             }),
