@@ -16,6 +16,10 @@ class TenantDirectoryTab extends StatelessWidget {
   final String selectedStatusFilter;
   final String? selectedFoundationFilter;
   final String currentTenantId;
+  final bool canCreateCampus;
+  final bool canEditProfile;
+  final bool canConfigureSettings;
+  final bool canToggleStatus;
   final ValueChanged<String> onSearchChanged;
   final ValueChanged<String> onStatusFilterChanged;
   final ValueChanged<String?>? onFoundationFilterChanged;
@@ -35,6 +39,10 @@ class TenantDirectoryTab extends StatelessWidget {
     required this.selectedStatusFilter,
     this.selectedFoundationFilter,
     required this.currentTenantId,
+    this.canCreateCampus = true,
+    this.canEditProfile = true,
+    this.canConfigureSettings = true,
+    this.canToggleStatus = true,
     required this.onSearchChanged,
     required this.onStatusFilterChanged,
     this.onFoundationFilterChanged,
@@ -226,31 +234,32 @@ class TenantDirectoryTab extends StatelessWidget {
                       }),
                     ],
                   ),
-                  FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.forestSage,
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8)),
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 10),
+                  if (canCreateCampus)
+                    FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.forestSage,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8)),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 10),
+                      ),
+                      onPressed: () {
+                        if (onAddCampus != null) {
+                          onAddCampus!(selectedFoundationFilter != 'ALL'
+                              ? selectedFoundationFilter ?? ''
+                              : '');
+                        } else {
+                          onRegisterTenant();
+                        }
+                      },
+                      icon: const Icon(LucideIcons.plus, size: 16),
+                      label: const Text(
+                        'Register School Campus',
+                        style: TextStyle(
+                            fontSize: 12, fontWeight: FontWeight.bold),
+                      ),
                     ),
-                    onPressed: () {
-                      if (onAddCampus != null) {
-                        onAddCampus!(selectedFoundationFilter != 'ALL'
-                            ? selectedFoundationFilter ?? ''
-                            : '');
-                      } else {
-                        onRegisterTenant();
-                      }
-                    },
-                    icon: const Icon(LucideIcons.plus, size: 16),
-                    label: const Text(
-                      'Register School Campus',
-                      style:
-                          TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-                    ),
-                  ),
                 ],
               ),
             ],
@@ -287,11 +296,14 @@ class TenantDirectoryTab extends StatelessWidget {
                   school: s,
                   parentTenant: parent,
                   isCurrentTenant: s.tenantId == currentTenantId,
+                  canEditProfile: canEditProfile,
+                  canConfigureSettings: canConfigureSettings,
+                  canToggleStatus: canToggleStatus,
                   onSwitchTenant: onSwitchTenant,
                   onEditProfile: onEditProfile,
                   onSettings: onSettings,
                   onToggleStatus: onToggleStatus,
-                  onAddCampus: onAddCampus,
+                  onAddCampus: canCreateCampus ? onAddCampus : null,
                 ),
               );
             }),

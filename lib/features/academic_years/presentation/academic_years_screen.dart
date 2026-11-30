@@ -99,7 +99,11 @@ class _AcademicYearsScreenState extends State<AcademicYearsScreen> {
     final c = KiteColors.of(context);
     final t = KiteText.of(context);
     final auth = context.watch<AuthNotifier>();
-    final canWrite = auth.hasPermission('academic:year:write');
+    final canWrite = auth.hasPermission('academic:year:write') ||
+        auth.hasPermission('*') ||
+        auth.hasRole('SUPERADMIN') ||
+        auth.hasRole('TENANT_ADMIN') ||
+        auth.hasRole('SCHOOL_ADMIN');
 
     if (auth.isPlatformSession) {
       return const TenantSessionRequiredView(

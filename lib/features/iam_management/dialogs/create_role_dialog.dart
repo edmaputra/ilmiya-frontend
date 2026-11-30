@@ -148,6 +148,17 @@ const List<_PermCategory> _permissionCategories = [
         label: 'Delete Scope',
         description: 'Remove unassigned scope nodes',
       ),
+      _PermDef(
+        code: 'tenant:password-policy:read',
+        label: 'View Password Policy',
+        description: 'Read tenant-wide password complexity and lockout rules',
+      ),
+      _PermDef(
+        code: 'tenant:password-policy:write',
+        label: 'Configure Password Policy',
+        description:
+            'Update password expiration, length, and security requirements',
+      ),
     ],
   ),
   _PermCategory(
@@ -760,7 +771,11 @@ class _CreateRoleDialogState extends State<CreateRoleDialog> {
                                             crossAxisAlignment:
                                                 CrossAxisAlignment.start,
                                             children: [
-                                              Row(
+                                              Wrap(
+                                                spacing: 8,
+                                                runSpacing: 4,
+                                                crossAxisAlignment:
+                                                    WrapCrossAlignment.center,
                                                 children: [
                                                   Text(
                                                     perm.label,
@@ -772,7 +787,6 @@ class _CreateRoleDialogState extends State<CreateRoleDialog> {
                                                           AppColors.textPrimary,
                                                     ),
                                                   ),
-                                                  const SizedBox(width: 8),
                                                   Container(
                                                     padding: const EdgeInsets
                                                         .symmetric(
