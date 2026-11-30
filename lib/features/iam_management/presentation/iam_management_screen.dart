@@ -3,6 +3,7 @@ import 'package:kite_ui/kite_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/constants/app_permissions.dart';
 import '../../../core/models/iam.dart';
 import '../../../core/models/password_policy.dart';
 import '../../../core/models/school.dart';
@@ -11,6 +12,7 @@ import '../../../core/services/iam_service.dart';
 import '../../../core/services/school_service.dart';
 import '../../../core/utils/app_toast.dart';
 import '../../../shared_widgets/tenant_session_required_view.dart';
+import '../../../state/action_permissions.dart';
 import '../../../state/auth_notifier.dart';
 import '../dialogs/assign_role_dialog.dart';
 import '../dialogs/create_group_dialog.dart';
@@ -71,48 +73,27 @@ class _IamManagementScreenState extends State<IamManagementScreen>
   List<_IamTabType> _computeVisibleTabs(AuthNotifier auth) {
     final isAdmin = auth.hasRole('SUPERADMIN') ||
         auth.hasRole('TENANT_ADMIN') ||
-        auth.hasPermission('*');
+        auth.hasPermission(AppPermissions.all);
     final tabs = <_IamTabType>[];
 
-    if (isAdmin ||
-        auth.hasPermission('iam:user:read') ||
-        auth.hasPermission('iam:user:create') ||
-        auth.hasPermission('iam:user:update') ||
-        auth.hasPermission('iam:user:status') ||
-        auth.hasPermission('iam:user:delete') ||
-        auth.hasPermission('iam:user:assign-role') ||
-        auth.hasPermission('iam:user:manage-membership')) {
+    if (isAdmin || auth.hasAnyPermission(AppPermissions.iamUsersTabView)) {
       tabs.add(_IamTabType.users);
     }
-    if (isAdmin ||
-        auth.hasPermission('iam:role:read') ||
-        auth.hasPermission('iam:role:create') ||
-        auth.hasPermission('iam:role:update') ||
-        auth.hasPermission('iam:role:delete')) {
+    if (isAdmin || auth.hasAnyPermission(AppPermissions.iamRolesTabView)) {
       tabs.add(_IamTabType.roles);
     }
-    if (isAdmin ||
-        auth.hasPermission('iam:group:read') ||
-        auth.hasPermission('iam:group:create') ||
-        auth.hasPermission('iam:group:update') ||
-        auth.hasPermission('iam:group:delete') ||
-        auth.hasPermission('iam:group:assign-role')) {
+    if (isAdmin || auth.hasAnyPermission(AppPermissions.iamGroupsTabView)) {
       tabs.add(_IamTabType.groups);
     }
-    if (isAdmin ||
-        auth.hasPermission('iam:scope:read') ||
-        auth.hasPermission('iam:scope:create') ||
-        auth.hasPermission('iam:scope:update') ||
-        auth.hasPermission('iam:scope:move') ||
-        auth.hasPermission('iam:scope:delete')) {
+    if (isAdmin || auth.hasAnyPermission(AppPermissions.iamScopesTabView)) {
       tabs.add(_IamTabType.scopes);
     }
     if (isAdmin ||
-        auth.hasPermission('tenant:password-policy:read') ||
-        auth.hasPermission('tenant:password-policy:write')) {
+        auth.hasAnyPermission(AppPermissions.iamPasswordPolicyTabView)) {
       tabs.add(_IamTabType.passwordPolicy);
     }
 
+    // Mock mode keeps every tab explorable for demos and scope-filtering tests.
     if (tabs.isEmpty && apiClient.isMockMode) {
       return [
         _IamTabType.users,
@@ -153,16 +134,10 @@ class _IamManagementScreenState extends State<IamManagementScreen>
     }
   }
 
-  @override
-  void dispose() {
-    _tabController.dispose();
-    super.dispose();
-  }
-
   Future<void> _loadAllIamData() async {
     final auth = context.read<AuthNotifier>();
-    final visibleTabs = _computeVisibleTabs(auth);
-    if (!apiClient.isMockMode && visibleTabs.isEmpty) {
+    if (!apiClient.isMockMode &&
+        !auth.hasAnyPermission(AppPermissions.iamView)) {
       if (mounted) {
         setState(() {
           _isLoading = false;
@@ -768,54 +743,32 @@ class _IamManagementScreenState extends State<IamManagementScreen>
       );
     }
 
-    // RBAC Security Check
+    // Screen entry: at least one permission in the IAM domain (mirrored by
+    // _computeVisibleTabs). Mock mode keeps the console explorable.
     if (!apiClient.isMockMode && _visibleTabs.isEmpty) {
       return IamAccessRestrictedView(auth: auth);
     }
 
-    final canCreateUser = auth.hasPermission('iam:user:create') ||
-        auth.hasRole('SUPERADMIN') ||
-        auth.hasRole('TENANT_ADMIN');
-    final canEditUser = auth.hasPermission('iam:user:update') ||
-        auth.hasRole('SUPERADMIN') ||
-        auth.hasRole('TENANT_ADMIN') ||
-        auth.hasPermission('*');
-    final canUpdateUserStatus = auth.hasPermission('iam:user:status') ||
-        auth.hasRole('SUPERADMIN') ||
-        auth.hasRole('TENANT_ADMIN');
-    final canAssignRole = auth.hasPermission('iam:user:assign-role') ||
-        auth.hasRole('SUPERADMIN') ||
-        auth.hasRole('TENANT_ADMIN');
-    final canDeleteUser = auth.hasPermission('iam:user:delete') ||
-        auth.hasRole('SUPERADMIN') ||
-        auth.hasRole('TENANT_ADMIN');
-    final canCreateRole = auth.hasPermission('iam:role:create') ||
-        auth.hasRole('SUPERADMIN') ||
-        auth.hasRole('TENANT_ADMIN');
-    final canEditRole = auth.hasPermission('iam:role:update') ||
-        auth.hasRole('SUPERADMIN') ||
-        auth.hasRole('TENANT_ADMIN');
-    final canDeleteRole = auth.hasPermission('iam:role:delete') ||
-        auth.hasRole('SUPERADMIN') ||
-        auth.hasRole('TENANT_ADMIN');
-    final canCreateGroup = auth.hasPermission('iam:group:create') ||
-        auth.hasRole('SUPERADMIN') ||
-        auth.hasRole('TENANT_ADMIN');
-    final canCreateScope = auth.hasPermission('iam:scope:create') ||
-        auth.hasRole('SUPERADMIN') ||
-        auth.hasRole('TENANT_ADMIN');
-    final canEditScope = auth.hasPermission('iam:scope:update') ||
-        auth.hasPermission('iam:scope:move') ||
-        auth.hasRole('SUPERADMIN') ||
-        auth.hasRole('TENANT_ADMIN');
-    final canDeleteScope = auth.hasPermission('iam:scope:delete') ||
-        auth.hasRole('SUPERADMIN') ||
-        auth.hasRole('TENANT_ADMIN');
-    final canEditPasswordPolicy =
-        auth.hasPermission('tenant:password-policy:write') ||
-            auth.hasRole('SUPERADMIN') ||
-            auth.hasRole('TENANT_ADMIN') ||
-            auth.hasPermission('*');
+    // Each action is guarded by its own concrete permission code. The
+    // TENANT_ADMIN fallback preserves the documented administrative role.
+    bool can(String permission) =>
+        ActionPermissions.can(auth, permission, allowTenantAdmin: true);
+
+    final canCreateUser = can(AppPermissions.iamUserCreate);
+    final canEditUser = can(AppPermissions.iamUserUpdate);
+    final canUpdateUserStatus = can(AppPermissions.iamUserStatus);
+    final canAssignRole = can(AppPermissions.iamUserAssignRole);
+    final canDeleteUser = can(AppPermissions.iamUserDelete);
+    final canCreateRole = can(AppPermissions.iamRoleCreate);
+    final canEditRole = can(AppPermissions.iamRoleUpdate);
+    final canDeleteRole = can(AppPermissions.iamRoleDelete);
+    final canCreateGroup = can(AppPermissions.iamGroupCreate);
+    final canCreateScope = can(AppPermissions.iamScopeCreate);
+    final canEditScope =
+        can(AppPermissions.iamScopeUpdate) || can(AppPermissions.iamScopeMove);
+    final canDeleteScope = can(AppPermissions.iamScopeDelete);
+    final canEditPasswordPolicy = can(AppPermissions.tenantPasswordPolicyWrite);
+
     final isTenantAdmin =
         auth.hasRole('SUPERADMIN') || auth.hasRole('TENANT_ADMIN');
     final isCampusAdmin =

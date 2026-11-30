@@ -19,6 +19,7 @@ class TenantSchoolCard extends StatelessWidget {
   final ValueChanged<SchoolResponse> onSettings;
   final ValueChanged<SchoolResponse> onToggleStatus;
   final ValueChanged<String>? onAddCampus;
+  final bool canAddCampus;
 
   const TenantSchoolCard({
     super.key,
@@ -33,6 +34,7 @@ class TenantSchoolCard extends StatelessWidget {
     required this.onSettings,
     required this.onToggleStatus,
     this.onAddCampus,
+    required this.canAddCampus,
   });
 
   @override
@@ -130,7 +132,7 @@ class TenantSchoolCard extends StatelessWidget {
           runSpacing: 6,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            if (onAddCampus != null)
+            if (canAddCampus && onAddCampus != null)
               IconButton(
                 iconSize: 16,
                 tooltip: 'Add School Campus',

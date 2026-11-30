@@ -4,12 +4,14 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_permissions.dart';
 import '../../../core/models/school.dart';
 import '../../../core/models/tenant.dart';
 import '../../../core/services/school_service.dart';
 import '../../../core/services/tenant_service.dart';
 import '../../../core/utils/app_toast.dart';
 import '../../../shared_widgets/tenant_session_required_view.dart';
+import '../../../state/action_permissions.dart';
 import '../../../state/auth_notifier.dart';
 import '../dialogs/edit_tenant_dialog.dart';
 import '../dialogs/register_foundation_dialog.dart';
@@ -182,6 +184,19 @@ class _SchoolsCampusesScreenState extends State<SchoolsCampusesScreen>
       );
     }
 
+    // Every action requires its own specific permission; SUPERADMIN and
+    // wildcard permissions resolve inside ActionPermissions.
+    bool can(String permission) =>
+        ActionPermissions.can(auth, permission, allowTenantAdmin: true);
+    final canCreateCampus = can(AppPermissions.schoolCampusCreate) ||
+        can(AppPermissions.schoolProfileWrite) ||
+        can(AppPermissions.tenantWrite);
+    final canRegisterFoundation = can(AppPermissions.tenantWrite);
+    final canEditProfile = can(AppPermissions.schoolProfileWrite);
+    final canConfigureSettings = can(AppPermissions.schoolSettingsManage);
+    final canToggleStatus = can(AppPermissions.schoolStatusManage) ||
+        can(AppPermissions.schoolProfileWrite);
+
     if (_isLoading) {
       return Center(child: CircularProgressIndicator(color: c.primary));
     }
@@ -221,26 +236,6 @@ class _SchoolsCampusesScreenState extends State<SchoolsCampusesScreen>
 
     final screenWidth = MediaQuery.sizeOf(context).width;
     final isCompact = screenWidth < 600;
-
-    final canCreateCampus = auth.hasPermission('school:profile:write') ||
-        auth.hasPermission('school:campus:create') ||
-        auth.hasPermission('tenant:write') ||
-        auth.hasRole('SUPERADMIN') ||
-        auth.hasRole('TENANT_ADMIN') ||
-        auth.hasPermission('*');
-    final canEditProfile = auth.hasPermission('school:profile:write') ||
-        auth.hasRole('SUPERADMIN') ||
-        auth.hasRole('TENANT_ADMIN') ||
-        auth.hasPermission('*');
-    final canConfigureSettings = auth.hasPermission('school:settings:manage') ||
-        auth.hasRole('SUPERADMIN') ||
-        auth.hasRole('TENANT_ADMIN') ||
-        auth.hasPermission('*');
-    final canToggleStatus = auth.hasPermission('school:status:manage') ||
-        auth.hasPermission('school:profile:write') ||
-        auth.hasRole('SUPERADMIN') ||
-        auth.hasRole('TENANT_ADMIN') ||
-        auth.hasPermission('*');
 
     return Padding(
       padding: EdgeInsets.all(isCompact ? 12 : 20),
@@ -333,6 +328,7 @@ class _SchoolsCampusesScreenState extends State<SchoolsCampusesScreen>
                   onToggleStatus: _toggleSchoolStatus,
                   onAddCampus: (tenantId) => _showRegisterSchoolDialog(
                       tenantId.isEmpty ? null : tenantId),
+                  canRegisterFoundation: canRegisterFoundation,
                 ),
                 TenantInspectorTab(
                   schools:

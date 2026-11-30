@@ -29,6 +29,7 @@ class TenantDirectoryTab extends StatelessWidget {
   final ValueChanged<SchoolResponse> onSettings;
   final ValueChanged<SchoolResponse> onToggleStatus;
   final ValueChanged<String>? onAddCampus;
+  final bool canRegisterFoundation;
 
   const TenantDirectoryTab({
     super.key,
@@ -52,6 +53,7 @@ class TenantDirectoryTab extends StatelessWidget {
     required this.onSettings,
     required this.onToggleStatus,
     this.onAddCampus,
+    required this.canRegisterFoundation,
   });
 
   @override
@@ -234,7 +236,7 @@ class TenantDirectoryTab extends StatelessWidget {
                       }),
                     ],
                   ),
-                  if (canCreateCampus)
+                  if (canCreateCampus || canRegisterFoundation)
                     FilledButton.icon(
                       style: FilledButton.styleFrom(
                         backgroundColor: AppColors.forestSage,
@@ -244,19 +246,19 @@ class TenantDirectoryTab extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 14, vertical: 10),
                       ),
-                      onPressed: () {
-                        if (onAddCampus != null) {
-                          onAddCampus!(selectedFoundationFilter != 'ALL'
-                              ? selectedFoundationFilter ?? ''
-                              : '');
-                        } else {
-                          onRegisterTenant();
-                        }
-                      },
+                      onPressed: canCreateCampus
+                          ? () => onAddCampus?.call(
+                                selectedFoundationFilter != 'ALL'
+                                    ? selectedFoundationFilter ?? ''
+                                    : '',
+                              )
+                          : onRegisterTenant,
                       icon: const Icon(LucideIcons.plus, size: 16),
-                      label: const Text(
-                        'Register School Campus',
-                        style: TextStyle(
+                      label: Text(
+                        canCreateCampus
+                            ? 'Register School Campus'
+                            : 'Register Foundation / Tenant',
+                        style: const TextStyle(
                             fontSize: 12, fontWeight: FontWeight.bold),
                       ),
                     ),
@@ -304,6 +306,7 @@ class TenantDirectoryTab extends StatelessWidget {
                   onSettings: onSettings,
                   onToggleStatus: onToggleStatus,
                   onAddCampus: canCreateCampus ? onAddCampus : null,
+                  canAddCampus: canCreateCampus,
                 ),
               );
             }),
