@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/models/school.dart';
 import '../../../core/models/tenant.dart';
+import '../../../shared_widgets/institution_avatar.dart';
 
 class FoundationCard extends StatelessWidget {
   final TenantResponse tenant;
@@ -52,17 +53,13 @@ class FoundationCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: AppColors.forestSage.withOpacity(0.12),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Icon(
-                  LucideIcons.landmark,
-                  color: AppColors.forestSage,
-                  size: 24,
-                ),
+              InstitutionAvatar(
+                logoUrl: tenant.logoUrl,
+                name: tenant.name,
+                fallbackIcon: LucideIcons.landmark,
+                size: 44,
+                borderRadius: 10,
+                iconSize: 22,
               ),
               const SizedBox(width: 12),
               Expanded(

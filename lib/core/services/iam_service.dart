@@ -1,4 +1,5 @@
 import '../models/iam.dart';
+import '../models/password_policy.dart';
 import 'api_client.dart';
 import 'mock_storage_service.dart';
 import 'session_storage_service.dart';
@@ -775,6 +776,38 @@ class IamService {
       endpoint: '/api/v1/scopes/$scopeId',
       method: 'DELETE',
     );
+  }
+
+  Future<PasswordPolicyResponse> getPasswordPolicy({String? tenantId}) async {
+    final tId = tenantId ?? _apiClient.tenantId;
+    if (_apiClient.isMockMode) {
+      return _mockStorage.getPasswordPolicy(tId);
+    }
+    final targetTenant = (tId.isNotEmpty && tId != 'platform') ? tId : null;
+    final json = await _apiClient.request(
+      endpoint: '/api/v1/password-policy',
+      method: 'GET',
+      headers: targetTenant != null ? {'X-Tenant-ID': targetTenant} : null,
+    );
+    return PasswordPolicyResponse.fromJson(json as Map<String, dynamic>);
+  }
+
+  Future<PasswordPolicyResponse> updatePasswordPolicy(
+    UpdatePasswordPolicyRequest req, {
+    String? tenantId,
+  }) async {
+    final tId = tenantId ?? _apiClient.tenantId;
+    if (_apiClient.isMockMode) {
+      return _mockStorage.updatePasswordPolicy(tId, req);
+    }
+    final targetTenant = (tId.isNotEmpty && tId != 'platform') ? tId : null;
+    final json = await _apiClient.request(
+      endpoint: '/api/v1/password-policy',
+      method: 'PUT',
+      headers: targetTenant != null ? {'X-Tenant-ID': targetTenant} : null,
+      body: req.toJson(),
+    );
+    return PasswordPolicyResponse.fromJson(json as Map<String, dynamic>);
   }
 }
 

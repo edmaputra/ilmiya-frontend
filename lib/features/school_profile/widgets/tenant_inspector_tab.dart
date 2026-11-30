@@ -10,6 +10,8 @@ import 'tenant_operational_policies_card.dart';
 class TenantInspectorTab extends StatelessWidget {
   final List<SchoolResponse> schools;
   final SchoolResponse? inspectedSchool;
+  final bool canEditProfile;
+  final bool canConfigureSettings;
   final ValueChanged<String> onSelectSchool;
   final ValueChanged<SchoolResponse> onEditProfile;
   final ValueChanged<SchoolResponse> onSettings;
@@ -18,6 +20,8 @@ class TenantInspectorTab extends StatelessWidget {
     super.key,
     required this.schools,
     required this.inspectedSchool,
+    this.canEditProfile = true,
+    this.canConfigureSettings = true,
     required this.onSelectSchool,
     required this.onEditProfile,
     required this.onSettings,
@@ -96,12 +100,15 @@ class TenantInspectorTab extends StatelessWidget {
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: 8),
-                              OutlinedButton.icon(
-                                onPressed: () => onEditProfile(inspected),
-                                icon: const Icon(LucideIcons.pencil, size: 14),
-                                label: const Text('Edit'),
-                              ),
+                              if (canEditProfile) ...[
+                                const SizedBox(width: 8),
+                                OutlinedButton.icon(
+                                  onPressed: () => onEditProfile(inspected),
+                                  icon:
+                                      const Icon(LucideIcons.pencil, size: 14),
+                                  label: const Text('Edit'),
+                                ),
+                              ],
                             ],
                           ),
                         ],
@@ -137,12 +144,14 @@ class TenantInspectorTab extends StatelessWidget {
                               ),
                             ),
                           ),
-                          const SizedBox(width: 8),
-                          OutlinedButton.icon(
-                            onPressed: () => onEditProfile(inspected),
-                            icon: const Icon(LucideIcons.pencil, size: 14),
-                            label: const Text('Edit'),
-                          ),
+                          if (canEditProfile) ...[
+                            const SizedBox(width: 8),
+                            OutlinedButton.icon(
+                              onPressed: () => onEditProfile(inspected),
+                              icon: const Icon(LucideIcons.pencil, size: 14),
+                              label: const Text('Edit'),
+                            ),
+                          ],
                         ],
                       ),
               );
@@ -159,6 +168,7 @@ class TenantInspectorTab extends StatelessWidget {
               final leftCard = TenantIdentityCard(school: inspected);
               final rightCard = TenantOperationalPoliciesCard(
                 school: inspected,
+                canConfigureSettings: canConfigureSettings,
                 onSettings: onSettings,
               );
 

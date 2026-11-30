@@ -8,6 +8,7 @@ import '../../core/constants/app_version.dart';
 import '../../state/app_state.dart';
 import '../../state/auth_notifier.dart';
 import '../ilmiya_logo.dart';
+import '../institution_avatar.dart';
 import 'app_shell_nav_tile.dart';
 import 'app_shell_sidebar_footer.dart';
 import 'app_shell_tenant_dialog.dart';
@@ -143,10 +144,16 @@ class AppShellSidebar extends StatelessWidget {
                   ),
                   child: Row(
                     children: [
-                      const Icon(
-                        LucideIcons.building,
-                        size: 14,
-                        color: AppColors.forestSage,
+                      InstitutionAvatar(
+                        logoUrl:
+                            auth.isPlatformSession ? null : auth.tenantLogoUrl,
+                        name: tenantDisplayName,
+                        fallbackIcon: auth.isPlatformSession
+                            ? LucideIcons.building2
+                            : LucideIcons.landmark,
+                        size: 26,
+                        borderRadius: 6,
+                        iconSize: 14,
                       ),
                       const SizedBox(width: 8),
                       Expanded(
@@ -213,29 +220,64 @@ class AppShellSidebar extends StatelessWidget {
                 );
               }
 
-              final canViewSchoolProfile = auth.hasPermission('school:read') ||
-                  auth.hasPermission('*') ||
-                  auth.hasRole('SUPERADMIN') ||
-                  auth.hasRole('TENANT_ADMIN') ||
-                  auth.hasRole('SCHOOL_ADMIN');
+              final canViewSchoolProfile =
+                  auth.hasPermission('school:profile:read') ||
+                      auth.hasPermission('school:profile:write') ||
+                      auth.hasPermission('school:settings:manage') ||
+                      auth.hasPermission('*') ||
+                      auth.hasRole('SUPERADMIN') ||
+                      auth.hasRole('TENANT_ADMIN') ||
+                      auth.hasRole('SCHOOL_ADMIN');
+              final canViewSchoolsCampuses = canViewSchoolProfile ||
+                  auth.hasPermission('school:campus:read') ||
+                  auth.hasPermission('school:campus:create') ||
+                  auth.hasPermission('tenant:read') ||
+                  auth.hasPermission('tenant:write');
               final canViewDashboard = auth.hasRole('SUPERADMIN') ||
                   auth.hasRole('TENANT_ADMIN') ||
                   auth.hasRole('PRINCIPAL') ||
                   auth.hasRole('SCHOOL_ADMIN');
               final canViewAcademicYears =
-                  auth.hasPermission('academic-year:read') ||
+                  auth.hasPermission('academic:year:read') ||
+                      auth.hasPermission('academic:year:write') ||
                       auth.hasPermission('*') ||
                       auth.hasRole('SUPERADMIN') ||
                       auth.hasRole('TENANT_ADMIN') ||
                       auth.hasRole('SCHOOL_ADMIN');
-              final canViewGrades = auth.hasRole('SUPERADMIN') ||
-                  auth.hasRole('TENANT_ADMIN') ||
-                  auth.hasRole('TEACHER') ||
-                  auth.hasRole('STUDENT');
+              final canViewGrades =
+                  auth.hasPermission('academic:course:read') ||
+                      auth.hasPermission('academic:course:write') ||
+                      auth.hasPermission('exam:grade:create') ||
+                      auth.hasPermission('student:profile:read') ||
+                      auth.hasRole('SUPERADMIN') ||
+                      auth.hasRole('TENANT_ADMIN') ||
+                      auth.hasRole('TEACHER') ||
+                      auth.hasRole('STUDENT');
               final canViewIam = auth.hasPermission('iam:user:read') ||
+                  auth.hasPermission('iam:user:create') ||
+                  auth.hasPermission('iam:user:update') ||
+                  auth.hasPermission('iam:user:status') ||
+                  auth.hasPermission('iam:user:delete') ||
+                  auth.hasPermission('iam:user:assign-role') ||
+                  auth.hasPermission('iam:user:manage-membership') ||
                   auth.hasPermission('iam:role:read') ||
+                  auth.hasPermission('iam:role:create') ||
+                  auth.hasPermission('iam:role:update') ||
+                  auth.hasPermission('iam:role:delete') ||
                   auth.hasPermission('iam:group:read') ||
+                  auth.hasPermission('iam:group:create') ||
+                  auth.hasPermission('iam:group:update') ||
+                  auth.hasPermission('iam:group:delete') ||
+                  auth.hasPermission('iam:group:assign-role') ||
                   auth.hasPermission('iam:scope:read') ||
+                  auth.hasPermission('iam:scope:create') ||
+                  auth.hasPermission('iam:scope:update') ||
+                  auth.hasPermission('iam:scope:move') ||
+                  auth.hasPermission('iam:scope:delete') ||
+                  auth.hasPermission('tenant:password-policy:read') ||
+                  auth.hasPermission('tenant:password-policy:write') ||
+                  auth.hasPermission('iam:*') ||
+                  auth.hasPermission('*') ||
                   auth.hasRole('SUPERADMIN') ||
                   auth.hasRole('TENANT_ADMIN');
               final canViewTenants = auth.isSuperAdmin;
@@ -245,6 +287,7 @@ class AppShellSidebar extends StatelessWidget {
                   !auth.isAuthenticated;
 
               final showInstitutionSection = canViewSchoolProfile ||
+                  canViewSchoolsCampuses ||
                   (showExecutiveDashboard && canViewDashboard);
               final showAcademicsSection = canViewAcademicYears ||
                   (showCoursesAndGrades && canViewGrades);
@@ -257,20 +300,20 @@ class AppShellSidebar extends StatelessWidget {
                 children: [
                   if (showInstitutionSection) ...[
                     _buildSectionHeader('Institution & Control'),
-                    if (canViewSchoolProfile) ...[
+                    if (canViewSchoolProfile)
                       AppShellNavTile(
                         title: 'School Profile',
                         icon: LucideIcons.school,
                         tabIndex: 0,
                         isActive: state.currentTab == 0,
                       ),
+                    if (canViewSchoolsCampuses)
                       AppShellNavTile(
                         title: 'Schools & Campuses',
                         icon: LucideIcons.building,
                         tabIndex: 9,
                         isActive: state.currentTab == 9,
                       ),
-                    ],
                     if (showExecutiveDashboard && canViewDashboard)
                       AppShellNavTile(
                         title: 'Executive Dashboard',

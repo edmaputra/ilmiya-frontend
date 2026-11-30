@@ -5,11 +5,15 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/models/school.dart';
 import '../../../core/models/tenant.dart';
+import '../../../shared_widgets/institution_avatar.dart';
 
 class TenantSchoolCard extends StatelessWidget {
   final SchoolResponse school;
   final TenantResponse? parentTenant;
   final bool isCurrentTenant;
+  final bool canEditProfile;
+  final bool canConfigureSettings;
+  final bool canToggleStatus;
   final ValueChanged<String>? onSwitchTenant;
   final ValueChanged<SchoolResponse> onEditProfile;
   final ValueChanged<SchoolResponse> onSettings;
@@ -21,6 +25,9 @@ class TenantSchoolCard extends StatelessWidget {
     required this.school,
     this.parentTenant,
     required this.isCurrentTenant,
+    this.canEditProfile = true,
+    this.canConfigureSettings = true,
+    this.canToggleStatus = true,
     this.onSwitchTenant,
     required this.onEditProfile,
     required this.onSettings,
@@ -42,17 +49,13 @@ class TenantSchoolCard extends StatelessWidget {
       builder: (ctx, itemConstraints) {
         final isCompact = itemConstraints.maxWidth < 650;
 
-        final avatar = Container(
-          width: 44,
-          height: 44,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(10),
-            color: AppColors.forestSage.withOpacity(0.12),
-          ),
-          child: const Center(
-            child: Icon(LucideIcons.landmark,
-                size: 20, color: AppColors.forestSage),
-          ),
+        final avatar = InstitutionAvatar(
+          logoUrl: school.logoUrl ?? parentTenant?.logoUrl,
+          name: school.name,
+          fallbackIcon: LucideIcons.school,
+          size: 44,
+          borderRadius: 10,
+          iconSize: 20,
         );
 
         final nameAndBadges = Wrap(
@@ -134,33 +137,36 @@ class TenantSchoolCard extends StatelessWidget {
                 icon: const Icon(LucideIcons.school),
                 onPressed: () => onAddCampus!(school.tenantId),
               ),
-            IconButton(
-              iconSize: 16,
-              tooltip: 'Edit Profile',
-              icon: const Icon(LucideIcons.pencil),
-              onPressed: () => onEditProfile(school),
-            ),
-            IconButton(
-              iconSize: 16,
-              tooltip: 'Operational Settings',
-              icon: const Icon(LucideIcons.settings),
-              onPressed: () => onSettings(school),
-            ),
-            IconButton(
-              iconSize: 16,
-              tooltip: school.status == 'ACTIVE'
-                  ? 'Suspend Tenant'
-                  : 'Activate Tenant',
-              icon: Icon(
-                school.status == 'ACTIVE'
-                    ? LucideIcons.ban
-                    : LucideIcons.checkCircle,
-                color: school.status == 'ACTIVE'
-                    ? AppColors.earthyTerra
-                    : AppColors.forestSage,
+            if (canEditProfile)
+              IconButton(
+                iconSize: 16,
+                tooltip: 'Edit Profile',
+                icon: const Icon(LucideIcons.pencil),
+                onPressed: () => onEditProfile(school),
               ),
-              onPressed: () => onToggleStatus(school),
-            ),
+            if (canConfigureSettings)
+              IconButton(
+                iconSize: 16,
+                tooltip: 'Operational Settings',
+                icon: const Icon(LucideIcons.settings),
+                onPressed: () => onSettings(school),
+              ),
+            if (canToggleStatus)
+              IconButton(
+                iconSize: 16,
+                tooltip: school.status == 'ACTIVE'
+                    ? 'Suspend Tenant'
+                    : 'Activate Tenant',
+                icon: Icon(
+                  school.status == 'ACTIVE'
+                      ? LucideIcons.ban
+                      : LucideIcons.checkCircle,
+                  color: school.status == 'ACTIVE'
+                      ? AppColors.earthyTerra
+                      : AppColors.forestSage,
+                ),
+                onPressed: () => onToggleStatus(school),
+              ),
           ],
         );
 

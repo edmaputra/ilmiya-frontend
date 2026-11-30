@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:kite_ui/kite_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../core/constants/app_colors.dart';
 import '../../../core/models/school.dart';
+import '../../../shared_widgets/institution_avatar.dart';
 
 class TenantIdentityCard extends StatelessWidget {
   final SchoolResponse school;
@@ -24,9 +24,15 @@ class TenantIdentityCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(LucideIcons.landmark,
-                  color: AppColors.forestSage, size: 18),
-              const SizedBox(width: 8),
+              InstitutionAvatar(
+                logoUrl: school.logoUrl,
+                name: school.name,
+                fallbackIcon: LucideIcons.landmark,
+                size: 32,
+                borderRadius: 8,
+                iconSize: 16,
+              ),
+              const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   'Legal & Institutional Identity',

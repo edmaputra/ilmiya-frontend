@@ -104,11 +104,19 @@ class _SchoolProfileScreenState extends State<SchoolProfileScreen> {
     final t = KiteText.of(context);
     final auth = context.watch<AuthNotifier>();
     final p = _profile ?? SchoolResponse.empty();
-    final canEditProfile =
-        p.name.isNotEmpty && auth.hasPermission('school:profile:write');
-    final canManageSettings =
-        p.name.isNotEmpty && auth.hasPermission('school:settings:manage');
-    final isSuperAdmin = auth.hasRole('SUPERADMIN') || auth.hasPermission('*');
+    final isSuperAdmin = auth.hasRole('SUPERADMIN') ||
+        auth.hasPermission('*') ||
+        auth.isSuperAdmin;
+    final canWriteProfile = auth.hasPermission('school:profile:write') ||
+        isSuperAdmin ||
+        auth.hasRole('TENANT_ADMIN') ||
+        auth.hasRole('SCHOOL_ADMIN');
+    final canEditProfile = p.name.isNotEmpty && canWriteProfile;
+    final canManageSettings = p.name.isNotEmpty &&
+        (auth.hasPermission('school:settings:manage') ||
+            isSuperAdmin ||
+            auth.hasRole('TENANT_ADMIN') ||
+            auth.hasRole('SCHOOL_ADMIN'));
 
     if (auth.isPlatformSession) {
       return const TenantSessionRequiredView(

@@ -222,6 +222,26 @@ class _SchoolsCampusesScreenState extends State<SchoolsCampusesScreen>
     final screenWidth = MediaQuery.sizeOf(context).width;
     final isCompact = screenWidth < 600;
 
+    final canCreateCampus = auth.hasPermission('school:profile:write') ||
+        auth.hasPermission('school:campus:create') ||
+        auth.hasPermission('tenant:write') ||
+        auth.hasRole('SUPERADMIN') ||
+        auth.hasRole('TENANT_ADMIN') ||
+        auth.hasPermission('*');
+    final canEditProfile = auth.hasPermission('school:profile:write') ||
+        auth.hasRole('SUPERADMIN') ||
+        auth.hasRole('TENANT_ADMIN') ||
+        auth.hasPermission('*');
+    final canConfigureSettings = auth.hasPermission('school:settings:manage') ||
+        auth.hasRole('SUPERADMIN') ||
+        auth.hasRole('TENANT_ADMIN') ||
+        auth.hasPermission('*');
+    final canToggleStatus = auth.hasPermission('school:status:manage') ||
+        auth.hasPermission('school:profile:write') ||
+        auth.hasRole('SUPERADMIN') ||
+        auth.hasRole('TENANT_ADMIN') ||
+        auth.hasPermission('*');
+
     return Padding(
       padding: EdgeInsets.all(isCompact ? 12 : 20),
       child: Column(
@@ -297,6 +317,10 @@ class _SchoolsCampusesScreenState extends State<SchoolsCampusesScreen>
                   selectedStatusFilter: _selectedStatusFilter,
                   selectedFoundationFilter: effectiveFoundationFilter,
                   currentTenantId: auth.tenantId,
+                  canCreateCampus: canCreateCampus,
+                  canEditProfile: canEditProfile,
+                  canConfigureSettings: canConfigureSettings,
+                  canToggleStatus: canToggleStatus,
                   onSearchChanged: (v) => setState(() => _searchQuery = v),
                   onStatusFilterChanged: (st) =>
                       setState(() => _selectedStatusFilter = st),
@@ -314,6 +338,8 @@ class _SchoolsCampusesScreenState extends State<SchoolsCampusesScreen>
                   schools:
                       filteredSchools.isNotEmpty ? filteredSchools : _schools,
                   inspectedSchool: _inspectedSchool,
+                  canEditProfile: canEditProfile,
+                  canConfigureSettings: canConfigureSettings,
                   onSelectSchool: (newId) {
                     setState(() {
                       _inspectedSchool = _schools.firstWhere(

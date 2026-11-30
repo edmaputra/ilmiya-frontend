@@ -47,8 +47,10 @@ class AuthNotifier extends ChangeNotifier {
   UserProfileResponse? _user;
   String _tenantId = 'tenant-lincoln-high-001';
   String? _tenantName;
+  String? _tenantLogoUrl;
   String? _schoolId;
   String? _schoolName;
+  String? _schoolLogoUrl;
   String? _token;
   List<String> _roles = [];
   List<String> _permissions = [];
@@ -196,6 +198,12 @@ class AuthNotifier extends ChangeNotifier {
 
   String get tenantDisplayName => tenantName;
 
+  String? get tenantLogoUrl =>
+      (_tenantLogoUrl != null && _tenantLogoUrl!.isNotEmpty)
+          ? _tenantLogoUrl
+          : _schoolLogoUrl;
+  String? get schoolLogoUrl => _schoolLogoUrl;
+
   String? get schoolId => _schoolId;
 
   String get schoolName {
@@ -332,12 +340,20 @@ class AuthNotifier extends ChangeNotifier {
 
       try {
         if (_tenantId.isNotEmpty && _tenantId != 'platform') {
+          try {
+            final tenant = await _tenantService.getTenant(_tenantId);
+            _tenantName = tenant.name;
+            _tenantLogoUrl = tenant.logoUrl;
+          } catch (_) {}
           final school = await _schoolService.getProfile(tenantId: _tenantId);
           _schoolId = school.id;
           _schoolName = school.name;
+          _schoolLogoUrl = school.logoUrl;
         } else {
           _schoolId = null;
           _schoolName = '';
+          _schoolLogoUrl = null;
+          _tenantLogoUrl = null;
         }
       } catch (_) {}
       if (_user != null) {
@@ -492,6 +508,7 @@ class AuthNotifier extends ChangeNotifier {
       try {
         final tenant = await _tenantService.getTenant(_tenantId);
         _tenantName = tenant.name;
+        _tenantLogoUrl = tenant.logoUrl;
       } catch (_) {}
       try {
         final schools = await _schoolService.listSchools(tenantId: _tenantId);
@@ -502,10 +519,12 @@ class AuthNotifier extends ChangeNotifier {
               : schools.first;
           _schoolId = matched.id;
           _schoolName = matched.name;
+          _schoolLogoUrl = matched.logoUrl;
         } else {
           final school = await _schoolService.getProfile(tenantId: _tenantId);
           _schoolId = school.id;
           _schoolName = school.name;
+          _schoolLogoUrl = school.logoUrl;
         }
       } catch (_) {}
       await refreshProfile();

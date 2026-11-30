@@ -41,6 +41,7 @@ class _EditFoundationDialogState extends State<EditFoundationDialog> {
   late final TextEditingController _addrCtrl;
   late final TextEditingController _emailCtrl;
   late final TextEditingController _phoneCtrl;
+  late final TextEditingController _logoUrlCtrl;
 
   bool _isSubmitting = false;
 
@@ -55,6 +56,7 @@ class _EditFoundationDialogState extends State<EditFoundationDialog> {
     _addrCtrl = TextEditingController(text: widget.tenant.address);
     _emailCtrl = TextEditingController(text: widget.tenant.contactEmail);
     _phoneCtrl = TextEditingController(text: widget.tenant.contactPhone);
+    _logoUrlCtrl = TextEditingController(text: widget.tenant.logoUrl ?? '');
   }
 
   @override
@@ -65,6 +67,7 @@ class _EditFoundationDialogState extends State<EditFoundationDialog> {
     _addrCtrl.dispose();
     _emailCtrl.dispose();
     _phoneCtrl.dispose();
+    _logoUrlCtrl.dispose();
     super.dispose();
   }
 
@@ -96,6 +99,9 @@ class _EditFoundationDialogState extends State<EditFoundationDialog> {
           contactPhone: _phoneCtrl.text.trim().isNotEmpty
               ? _phoneCtrl.text.trim()
               : widget.tenant.contactPhone,
+          logoUrl: _logoUrlCtrl.text.trim().isNotEmpty
+              ? _logoUrlCtrl.text.trim()
+              : widget.tenant.logoUrl,
           status: widget.tenant.status,
         ),
       );
@@ -140,6 +146,14 @@ class _EditFoundationDialogState extends State<EditFoundationDialog> {
                 controller: _nameCtrl,
                 decoration: const InputDecoration(
                   labelText: 'Foundation Name (Yayasan) *',
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _logoUrlCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Foundation Logo / Icon URL',
+                  hintText: 'https://example.com/foundation-logo.png',
                 ),
               ),
               const SizedBox(height: 12),
