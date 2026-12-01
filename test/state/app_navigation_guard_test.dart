@@ -79,8 +79,7 @@ void main() {
       expect(
           AppNavigationGuard.canAccessTab(AppNavigationGuard.gradesTab, auth),
           isFalse);
-      expect(
-          AppNavigationGuard.canViewTab(AppNavigationGuard.gradesTab, auth),
+      expect(AppNavigationGuard.canViewTab(AppNavigationGuard.gradesTab, auth),
           isFalse);
       expect(AppNavigationGuard.firstAccessibleTab(auth),
           equals(AppNavigationGuard.dashboardTab));
@@ -88,9 +87,12 @@ void main() {
 
     test('the dashboard is accessible to every authenticated user', () async {
       final auth = await scopedAuth(const ['iam:user:read']);
-      expect(AppNavigationGuard.canAccessTab(AppNavigationGuard.dashboardTab, auth),
+      expect(
+          AppNavigationGuard.canAccessTab(
+              AppNavigationGuard.dashboardTab, auth),
           isTrue);
-      expect(AppNavigationGuard.canViewTab(AppNavigationGuard.dashboardTab, auth),
+      expect(
+          AppNavigationGuard.canViewTab(AppNavigationGuard.dashboardTab, auth),
           isTrue);
     });
 
@@ -137,10 +139,13 @@ void main() {
     test('unauthenticated sessions do not open the dashboard', () async {
       final auth = AuthNotifier();
       auth.logout();
-      expect(AppNavigationGuard.canAccessTab(AppNavigationGuard.dashboardTab,
-          auth), isFalse);
-      expect(AppNavigationGuard.canViewTab(AppNavigationGuard.dashboardTab,
-          auth), isFalse);
+      expect(
+          AppNavigationGuard.canAccessTab(
+              AppNavigationGuard.dashboardTab, auth),
+          isFalse);
+      expect(
+          AppNavigationGuard.canViewTab(AppNavigationGuard.dashboardTab, auth),
+          isFalse);
     });
   });
 

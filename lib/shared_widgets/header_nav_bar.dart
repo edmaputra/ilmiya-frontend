@@ -110,14 +110,12 @@ class HeaderNavBar extends StatelessWidget implements PreferredSizeWidget {
                             children: [
                               for (final entry in tabs)
                                 if (AppNavigationGuard.canAccessTab(
-                                    entry.$1,
-                                    auth))
+                                    entry.$1, auth))
                                   HeaderNavPill(
                                     label: entry.$2,
                                     tabIndex: entry.$1,
                                     icon: entry.$3,
-                                    isActive:
-                                        appState.currentTab == entry.$1,
+                                    isActive: appState.currentTab == entry.$1,
                                     tag: entry.$4,
                                   ),
                             ],

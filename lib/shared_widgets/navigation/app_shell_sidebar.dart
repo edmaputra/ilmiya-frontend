@@ -263,7 +263,7 @@ class AppShellSidebar extends StatelessWidget {
                         isActive: state.currentTab ==
                             AppNavigationGuard.schoolsCampusesTab,
                       ),
-                                      ],
+                  ],
                   if (showAcademicsSection) ...[
                     const SizedBox(height: 12),
                     _buildSectionHeader('Academics'),
