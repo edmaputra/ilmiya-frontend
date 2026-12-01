@@ -33,7 +33,7 @@ class AppShellTopBar extends StatelessWidget {
       'Academic Years',
       'IAM Console',
       'Feature Previews',
-      'Executive Dashboard',
+      'Dashboard',
       'Courses & Grades',
       'Messages',
       'Notifications',

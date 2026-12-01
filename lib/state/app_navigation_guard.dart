@@ -21,13 +21,19 @@ class AppNavigationGuard {
   static const int schoolsCampusesTab = 9;
   static const int profileTab = 10;
 
-  static const bool showExecutiveDashboard = false;
   static const bool showCoursesAndGrades = false;
   static const bool showCommunicationsAndLabs = false;
 
   /// Permission/role-based access to a tab, independent of feature flags.
+  ///
+  /// The dashboard is launched for every authenticated user: it needs no role,
+  /// permission, or administrative scope. Tenant-wide and platform-scoped
+  /// distinctions belong to individual cards, not to screen entry.
   static bool canAccessTab(int tab, AuthNotifier auth) {
     if (tab == profileTab) return true;
+    if (!auth.isAuthenticated) return false;
+    // The dashboard is the one tab every authenticated user always sees.
+    if (tab == dashboardTab) return true;
     if (auth.isPlatformSession) {
       return tab == tenantConsoleTab;
     }
@@ -50,11 +56,6 @@ class AppNavigationGuard {
             auth.hasRole('TENANT_ADMIN') ||
             auth.hasRole('SCHOOL_ADMIN') ||
             !auth.isAuthenticated;
-      case dashboardTab:
-        return auth.hasRole('SUPERADMIN') ||
-            auth.hasRole('TENANT_ADMIN') ||
-            auth.hasRole('PRINCIPAL') ||
-            auth.hasRole('SCHOOL_ADMIN');
       case gradesTab:
         return auth.hasAnyPermission(AppPermissions.coursesAndGradesView) ||
             auth.hasRole('TEACHER') ||
@@ -78,7 +79,7 @@ class AppNavigationGuard {
       case notificationsTab:
         return showCommunicationsAndLabs;
       case dashboardTab:
-        return showExecutiveDashboard;
+        return true; // Dashboard is a launched feature; no feature flag gates it.
       case gradesTab:
         return showCoursesAndGrades;
       default:
@@ -87,7 +88,13 @@ class AppNavigationGuard {
   }
 
   /// First tab the user can open with the current session.
+  ///
+  /// The dashboard is the universal landing target, so it wins for every
+  /// authenticated user. Unauthenticated sessions fall back to the first tab
+  /// their roles permit (the login dialog typically opens on it), then the
+  /// profile tab, which needs no access rights.
   static int firstAccessibleTab(AuthNotifier auth) {
+    if (auth.isAuthenticated) return dashboardTab;
     for (var tab = schoolProfileTab; tab <= profileTab; tab++) {
       if (canAccessTab(tab, auth)) return tab;
     }

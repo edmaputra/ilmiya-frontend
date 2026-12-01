@@ -29,6 +29,11 @@ class IlmiyaAppShell extends StatelessWidget {
 
     final mobileDestinations = <({int tab, IconData icon, String label})>[
       (
+        tab: AppNavigationGuard.dashboardTab,
+        icon: LucideIcons.layoutDashboard,
+        label: 'Dashboard'
+      ),
+      (
         tab: AppNavigationGuard.schoolProfileTab,
         icon: LucideIcons.school,
         label: 'School'

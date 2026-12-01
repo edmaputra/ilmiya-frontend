@@ -239,6 +239,14 @@ class AppShellSidebar extends StatelessWidget {
                 children: [
                   if (showInstitutionSection) ...[
                     _buildSectionHeader('Institution & Control'),
+                    if (canView(AppNavigationGuard.dashboardTab))
+                      AppShellNavTile(
+                        title: 'Dashboard',
+                        icon: LucideIcons.layoutDashboard,
+                        tabIndex: AppNavigationGuard.dashboardTab,
+                        isActive:
+                            state.currentTab == AppNavigationGuard.dashboardTab,
+                      ),
                     if (canView(AppNavigationGuard.schoolProfileTab))
                       AppShellNavTile(
                         title: 'School Profile',
@@ -254,14 +262,6 @@ class AppShellSidebar extends StatelessWidget {
                         tabIndex: AppNavigationGuard.schoolsCampusesTab,
                         isActive: state.currentTab ==
                             AppNavigationGuard.schoolsCampusesTab,
-                      ),
-                    if (canView(AppNavigationGuard.dashboardTab))
-                      AppShellNavTile(
-                        title: 'Executive Dashboard',
-                        icon: LucideIcons.layoutDashboard,
-                        tabIndex: AppNavigationGuard.dashboardTab,
-                        isActive:
-                            state.currentTab == AppNavigationGuard.dashboardTab,
                       ),
                   ],
                   if (showAcademicsSection) ...[

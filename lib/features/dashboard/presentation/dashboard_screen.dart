@@ -4,66 +4,114 @@ import 'package:provider/provider.dart';
 
 import '../../../state/app_state.dart';
 import '../../../state/auth_notifier.dart';
+import '../data/dashboard_catalog.dart';
+import '../data/dashboard_card.dart';
+import '../data/dashboard_data_provider.dart';
 import '../widgets/dashboard_activity_sidebar.dart';
 import '../widgets/dashboard_courses_section.dart';
 import '../widgets/dashboard_header_banner.dart';
 import '../widgets/dashboard_kpi_grid.dart';
 
+/// Universal, permission-synced landing dashboard.
+///
+/// The screen watches [AuthNotifier] and [AppState], builds one
+/// [DashboardDataProvider], and asks [DashboardCatalog] which cards the
+/// current session may see. Nothing here reads `AppState.currentUser`.
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final state = context.watch<AppState>();
     final auth = context.watch<AuthNotifier>();
-    final user = state.currentUser;
-    final isDesktop = MediaQuery.of(context).size.width >= 1024;
+    final state = context.watch<AppState>();
     final isMobile = KiteBreak.isMobile(context);
 
-    final schoolName = auth.schoolName;
+    final provider = DashboardDataProvider.demo(auth, state);
+    final cards = DashboardCatalog.visibleFor(auth);
+    if (cards.isEmpty) {
+      return const Center(child: Text('Nothing to show for this session yet.'));
+    }
 
     return SingleChildScrollView(
       padding: EdgeInsets.all(isMobile ? KiteSpace.sm : KiteSpace.xl),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // 1. Welcome & School Header Bar
-          DashboardHeaderBanner(
-            user: user,
-            schoolName: schoolName,
-            state: state,
-          ),
+          DashboardHeaderBanner(provider: provider, auth: auth),
 
           const SizedBox(height: KiteSpace.xl),
 
-          // 2. Kite KPI Stat Grid
-          DashboardKpiGrid(state: state),
+          DashboardKpiGrid(provider: provider),
 
           const SizedBox(height: KiteSpace.xl),
 
-          // 3. Main Content: Courses (Left) & Timetable / Live Stream (Right)
-          if (isDesktop)
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  flex: 7,
-                  child: DashboardCoursesSection(state: state),
-                ),
-                const SizedBox(width: KiteSpace.xl),
-                Expanded(
-                  flex: 5,
-                  child: DashboardActivitySidebar(state: state),
-                ),
-              ],
-            )
-          else ...[
-            DashboardCoursesSection(state: state),
+          // Course / schedule region only when the session holds academic
+          // scope; the catalog already filtered the cards, so check directly.
+          if (_showsAcademics(cards)) ...[
+            if (isMobile)
+              Column(
+                children: [
+                  DashboardCoursesSection(provider: provider, state: state),
+                  const SizedBox(height: KiteSpace.xl),
+                  DashboardActivitySidebar(provider: provider, state: state),
+                ],
+              )
+            else
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    flex: 7,
+                    child: DashboardCoursesSection(
+                        provider: provider, state: state),
+                  ),
+                  const SizedBox(width: KiteSpace.xl),
+                  Expanded(
+                    flex: 5,
+                    child: DashboardActivitySidebar(
+                        provider: provider, state: state),
+                  ),
+                ],
+              ),
             const SizedBox(height: KiteSpace.xl),
-            DashboardActivitySidebar(state: state),
           ],
+
+          // Remaining catalog cards in a responsive wrap.
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final span = constraints.maxWidth >= 1024 ? 3 : 1;
+              return Wrap(
+                spacing: KiteSpace.lg,
+                runSpacing: KiteSpace.lg,
+                children: [
+                  for (final card in cards)
+                    SizedBox(
+                      width: _cardWidth(card, constraints.maxWidth, span),
+                      child: card.builder(context, provider, auth),
+                    ),
+                ],
+              );
+            },
+          ),
         ],
       ),
     );
+  }
+
+  bool _showsAcademics(List<DashboardCardDefinition> cards) {
+    return cards.any((card) =>
+        card.domain == DashboardCardDomain.academics ||
+        card.domain == DashboardCardDomain.attention);
+  }
+
+  double _cardWidth(
+    DashboardCardDefinition card,
+    double maxWidth,
+    int columns,
+  ) {
+    final span = card.span ?? 1;
+    final gap = KiteSpace.lg * (columns - 1);
+    final unit = (maxWidth - gap) / columns;
+    return (unit * span) + (span - 1) * KiteSpace.lg;
   }
 }

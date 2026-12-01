@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ilmiya_app/core/models/iam.dart';
 import 'package:ilmiya_app/core/theme/app_theme.dart';
 import 'package:ilmiya_app/features/dashboard/presentation/dashboard_screen.dart';
 import 'package:ilmiya_app/state/app_state.dart';
@@ -8,11 +9,11 @@ import 'package:kite_ui/shadcn.dart';
 import 'package:provider/provider.dart';
 
 void main() {
-  Widget buildTestableWidget() {
+  Widget buildTestableWidget({AuthNotifier? auth}) {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => AppState()),
-        ChangeNotifierProvider(create: (_) => AuthNotifier()),
+        ChangeNotifierProvider(create: (_) => auth ?? AuthNotifier()),
       ],
       child: ShadTheme(
         data: AppTheme.shadLightTheme,
@@ -38,11 +39,23 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(buildTestableWidget());
+    final auth = AuthNotifier();
+    await auth.loginAsPersona(DemoPersonaKey.principal);
+    await tester.pumpWidget(buildTestableWidget(auth: auth));
     await tester.pumpAndSettle();
 
     expect(find.byType(DashboardScreen), findsOneWidget);
-    expect(find.textContaining('SMA Negeri 1 Ilmiya'), findsOneWidget);
+    // The greeting comes from the IAM profile, not a hardcoded role or term.
+    expect(find.textContaining('Welcome back'), findsOneWidget);
+    expect(find.textContaining('Prof. Marcus Chen'), findsNWidgets(2));
+    expect(find.textContaining('School profile'), findsOneWidget);
+    // Legacy demo copy is gone.
+    expect(find.textContaining('FERPA & RBAC Verified'), findsNothing);
+    expect(find.textContaining('2025/2026 Term 2 Active'), findsNothing);
+    // No fabricated enrollment figure survives.
+    expect(find.textContaining('1,248'), findsNothing);
+    // IAM overview is tenant-admin only; a principal must not see it.
+    expect(find.textContaining('IAM overview'), findsNothing);
   });
 
   testWidgets(
@@ -53,12 +66,15 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(buildTestableWidget());
+    final auth = AuthNotifier();
+    await auth.loginAsPersona(DemoPersonaKey.principal);
+    await tester.pumpWidget(buildTestableWidget(auth: auth));
     await tester.pumpAndSettle();
 
     expect(find.byType(DashboardScreen), findsOneWidget);
     expect(find.textContaining('Welcome back'), findsOneWidget);
-    expect(find.textContaining('SMA Negeri 1 Ilmiya'), findsOneWidget);
-    expect(find.textContaining('Final Term Capstone'), findsOneWidget);
+    expect(find.textContaining('Prof. Marcus Chen'), findsNWidgets(2));
+    expect(find.textContaining('School profile'), findsOneWidget);
+    expect(find.textContaining('Final Term Capstone'), findsNothing);
   });
 }

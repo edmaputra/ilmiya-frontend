@@ -67,48 +67,57 @@ class HeaderNavBar extends StatelessWidget implements PreferredSizeWidget {
                       scrollDirection: Axis.horizontal,
                       child: Builder(
                         builder: (context) {
-                          bool canView(int tab) =>
-                              AppNavigationGuard.canAccessTab(tab, auth);
-                          final canViewSchool =
-                              canView(AppNavigationGuard.schoolProfileTab);
-                          final canViewAcademic =
-                              canView(AppNavigationGuard.academicYearsTab);
-                          final canViewIam = canView(AppNavigationGuard.iamTab);
-                          final canViewPreviews =
-                              canView(AppNavigationGuard.previewsTab);
+                          final tabs = <(
+                            int tab,
+                            String label,
+                            IconData icon,
+                            String? tag,
+                          )>[
+                            (
+                              AppNavigationGuard.dashboardTab,
+                              'Dashboard',
+                              Icons.dashboard_customize,
+                              null,
+                            ),
+                            (
+                              AppNavigationGuard.schoolProfileTab,
+                              'School Profile',
+                              Icons.account_balance_outlined,
+                              null,
+                            ),
+                            (
+                              AppNavigationGuard.academicYearsTab,
+                              'Academic Years',
+                              Icons.calendar_month_outlined,
+                              null,
+                            ),
+                            (
+                              AppNavigationGuard.iamTab,
+                              'IAM Console',
+                              Icons.admin_panel_settings_outlined,
+                              null,
+                            ),
+                            (
+                              AppNavigationGuard.previewsTab,
+                              'Feature Previews',
+                              Icons.science_outlined,
+                              'Labs',
+                            ),
+                          ];
 
                           return Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              if (canViewSchool)
-                                HeaderNavPill(
-                                  label: 'School Profile',
-                                  tabIndex: 0,
-                                  icon: Icons.account_balance_outlined,
-                                  isActive: appState.currentTab == 0,
-                                ),
-                              if (canViewAcademic)
-                                HeaderNavPill(
-                                  label: 'Academic Years',
-                                  tabIndex: 1,
-                                  icon: Icons.calendar_month_outlined,
-                                  isActive: appState.currentTab == 1,
-                                ),
-                              if (canViewIam)
-                                HeaderNavPill(
-                                  label: 'IAM Console',
-                                  tabIndex: 2,
-                                  icon: Icons.admin_panel_settings_outlined,
-                                  isActive: appState.currentTab == 2,
-                                ),
-                              if (canViewPreviews)
-                                HeaderNavPill(
-                                  label: 'Feature Previews',
-                                  tabIndex: 3,
-                                  icon: Icons.science_outlined,
-                                  isActive: appState.currentTab == 3,
-                                  tag: 'Labs',
-                                ),
+                              for (final entry in tabs)
+                                if (AppNavigationGuard.canAccessTab(
+                                    entry.$1, auth))
+                                  HeaderNavPill(
+                                    label: entry.$2,
+                                    tabIndex: entry.$1,
+                                    icon: entry.$3,
+                                    isActive: appState.currentTab == entry.$1,
+                                    tag: entry.$4,
+                                  ),
                             ],
                           );
                         },
