@@ -30,10 +30,12 @@ class AppNavigationGuard {
   /// permission, or administrative scope. Tenant-wide and platform-scoped
   /// distinctions belong to individual cards, not to screen entry.
   static bool canAccessTab(int tab, AuthNotifier auth) {
-    if (!auth.isAuthenticated) return false;
     if (tab == profileTab) return true;
+    if (!auth.isAuthenticated) return false;
+    // The dashboard is the one tab every authenticated user always sees.
+    if (tab == dashboardTab) return true;
     if (auth.isPlatformSession) {
-      return tab == tenantConsoleTab || tab == dashboardTab;
+      return tab == tenantConsoleTab;
     }
     if (tab == messagesTab || tab == notificationsTab) return true;
 
@@ -54,8 +56,6 @@ class AppNavigationGuard {
             auth.hasRole('TENANT_ADMIN') ||
             auth.hasRole('SCHOOL_ADMIN') ||
             !auth.isAuthenticated;
-      case dashboardTab:
-        return true;
       case gradesTab:
         return auth.hasAnyPermission(AppPermissions.coursesAndGradesView) ||
             auth.hasRole('TEACHER') ||

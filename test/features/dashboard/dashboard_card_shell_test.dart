@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ilmiya_app/core/theme/app_theme.dart';
 import 'package:ilmiya_app/features/dashboard/widgets/dashboard_card_shell.dart';
 import 'package:kite_ui/shadcn.dart';
-import 'package:provider/provider.dart';
 
 Widget _host(Widget child) {
   return ShadTheme(
@@ -19,7 +18,7 @@ void main() {
         const DashboardCardShell(
           title: 'Profile',
           icon: Icons.school_outlined,
-          child: const Text('body content'),
+          child: Text('body content'),
         ),
       ));
       await tester.pumpAndSettle();
@@ -34,8 +33,8 @@ void main() {
         const DashboardCardShell(
           title: 'Profile',
           icon: Icons.school_outlined,
-          trailing: const Text('Action'),
-          child: const SizedBox.shrink(),
+          trailing: Text('Action'),
+          child: SizedBox.shrink(),
         ),
       ));
       await tester.pumpAndSettle();
@@ -48,7 +47,7 @@ void main() {
         const DashboardCardShell(
           title: 'Profile',
           icon: Icons.school_outlined,
-          child: const SizedBox.shrink(),
+          child: SizedBox.shrink(),
         ),
       ));
       await tester.pumpAndSettle();
@@ -62,8 +61,8 @@ void main() {
         const DashboardCardShell(
           title: 'Profile',
           icon: Icons.school_outlined,
-          padding: const EdgeInsets.all(4),
-          child: const SizedBox.shrink(),
+          padding: EdgeInsets.all(4),
+          child: SizedBox.shrink(),
         ),
       ));
       await tester.pumpAndSettle();
