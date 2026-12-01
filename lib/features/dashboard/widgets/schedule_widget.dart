@@ -1,18 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:kite_ui/kite_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:provider/provider.dart';
-import '../../../state/app_state.dart';
+import '../data/dashboard_data_provider.dart';
 
 class ScheduleWidget extends StatelessWidget {
-  const ScheduleWidget({super.key});
+  final DashboardDataProvider provider;
+
+  const ScheduleWidget({super.key, required this.provider});
 
   @override
   Widget build(BuildContext context) {
     final c = KiteColors.of(context);
     final t = KiteText.of(context);
-    final state = context.watch<AppState>();
-    final schedule = state.schedule;
+    final schedule = provider.schedule;
 
     return KiteCard(
       padding: const EdgeInsets.all(20),

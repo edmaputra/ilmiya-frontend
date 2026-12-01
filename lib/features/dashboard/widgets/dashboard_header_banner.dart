@@ -1,20 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:kite_ui/kite_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import '../../../core/constants/app_colors.dart';
-import '../../../core/models/user_profile.dart';
-import '../../../state/app_state.dart';
 
+import '../../../core/constants/app_colors.dart';
+import '../../../state/auth_notifier.dart';
+import '../data/dashboard_data_provider.dart';
+
+/// Role-aware welcome banner. Every value resolves through the provider
+/// (which reads [AuthNotifier]); nothing comes from `AppState.currentUser`.
+///
+/// The "active term" badge only renders when the provider actually has a term;
+/// there is no hardcoded "2025/2026 Term 2 Active" copy anymore. A role chip
+/// replaces the old "FERPA & RBAC Verified" string, which was decorative.
 class DashboardHeaderBanner extends StatelessWidget {
-  final UserProfile user;
-  final String schoolName;
-  final AppState state;
+  final DashboardDataProvider provider;
+  final AuthNotifier auth;
 
   const DashboardHeaderBanner({
     super.key,
-    required this.user,
-    required this.schoolName,
-    required this.state,
+    required this.provider,
+    required this.auth,
   });
 
   @override
@@ -22,6 +27,15 @@ class DashboardHeaderBanner extends StatelessWidget {
     final c = KiteColors.of(context);
     final t = KiteText.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final title = provider.displayName;
+    final school = provider.schoolName?.isNotEmpty == true
+        ? provider.schoolName!
+        : (provider.tenantName?.isNotEmpty == true
+            ? provider.tenantName!
+            : 'Your institution');
+    final role = provider.roleLabel ?? 'USER';
+    final term = provider.activeTerm;
 
     return Container(
       padding: EdgeInsets.all(MediaQuery.of(context).size.width < 500
@@ -52,8 +66,8 @@ class DashboardHeaderBanner extends StatelessWidget {
                 runSpacing: KiteSpace.xs,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  const KiteBadge('2025/2026 Term 2 Active',
-                      tone: KiteTone.success),
+                  KiteBadge(role, tone: KiteTone.info),
+                  if (term != null) KiteBadge(term, tone: KiteTone.success),
                   Container(
                     padding:
                         const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -68,7 +82,7 @@ class DashboardHeaderBanner extends StatelessWidget {
                             size: 12, color: AppColors.forestSage),
                         const SizedBox(width: 4),
                         Text(
-                          'FERPA & RBAC Verified',
+                          auth.hasPermission('*') ? 'Full Access' : 'Scoped',
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
@@ -82,89 +96,29 @@ class DashboardHeaderBanner extends StatelessWidget {
               ),
               const SizedBox(height: KiteSpace.sm),
               Text(
-                'Welcome back, ${user.name}',
+                'Welcome back, $title',
                 style: (isMobile ? t.h4 : t.h3)
                     .copyWith(fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 4),
               Text(
-                '$schoolName • Administrative Portal & Student Information Control',
+                '$school • ${auth.isPlatformSession ? 'Platform Operations' : 'School Information System'}',
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: t.muted.copyWith(fontSize: isMobile ? 11 : 13),
               ),
             ],
           );
-          final actions = Wrap(
-            spacing: KiteSpace.sm,
-            runSpacing: KiteSpace.sm,
-            children: [
-              OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8)),
-                  side: BorderSide(color: c.border),
-                ),
-                icon: const Icon(LucideIcons.calendar, size: 15),
-                label: const Text('Academic Terms',
-                    style:
-                        TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-                onPressed: () => state.setTab(1),
-              ),
-              OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8)),
-                  side: BorderSide(color: c.border),
-                ),
-                icon: const Icon(LucideIcons.graduationCap, size: 15),
-                label: const Text('Gradebook',
-                    style:
-                        TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-                onPressed: () => state.setTab(5),
-              ),
-              FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.forestSage,
-                  foregroundColor: Colors.white,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8)),
-                ),
-                icon: const Icon(LucideIcons.userPlus, size: 15),
-                label: const Text('IAM Console',
-                    style:
-                        TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
-                onPressed: () => state.setTab(2),
-              ),
-            ],
-          );
 
-          if (isWide) {
-            return Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(child: textContent),
-                const SizedBox(width: KiteSpace.md),
-                actions,
-              ],
-            );
-          }
-
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              textContent,
-              const SizedBox(height: KiteSpace.md),
-              actions,
-            ],
-          );
+          return isWide
+              ? Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(child: textContent),
+                  ],
+                )
+              : textContent;
         },
       ),
     );

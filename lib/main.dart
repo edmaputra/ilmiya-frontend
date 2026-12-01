@@ -75,9 +75,24 @@ class _IlmiyaAppState extends State<IlmiyaApp> {
       _unsubLogout = auth.onLogout(() {
         state.resetSession();
       });
+      // Every authenticated persona lands on the dashboard after login. The
+      // access guard installed below still rejects any tab the session cannot
+      // open, so a permissive landing target can never push the user onto a
+      // screen they are not entitled to.
       _unsubLogin = auth.onLogin(() {
-        state.resetSession();
+        state.resetSession(targetTab: AppNavigationGuard.dashboardTab);
+        _refreshOnResume();
       });
+    }
+  }
+
+  /// Refresh the profile on resume so the screen re-reads server-side
+  /// permissions and tenant/school context without a re-login.
+  void _refreshOnResume() {
+    final auth = _auth;
+    final state = _appState;
+    if (auth != null && state != null && auth.isAuthenticated) {
+      auth.refreshProfile();
     }
   }
 
@@ -107,6 +122,7 @@ class _IlmiyaAppState extends State<IlmiyaApp> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _refreshOnResume());
     _unsubAuthExpired = apiClient.onAuthExpired((_) {
       appNavigatorKey.currentState?.popUntil((route) => route.isFirst);
     });

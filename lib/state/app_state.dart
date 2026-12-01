@@ -121,8 +121,8 @@ class AppState extends ChangeNotifier {
     _fallbackTab = fallbackTab;
   }
 
-  void resetSession() {
-    setTab(AppNavigationGuard.schoolProfileTab);
+  void resetSession({int targetTab = AppNavigationGuard.schoolProfileTab}) {
+    setTab(targetTab);
     _currentRole = UserRole.student;
     _courses = List.from(initialCourses);
     _notifications = List.from(initialNotifications);

@@ -62,7 +62,7 @@ List<CommandActionItem> buildCommandActions(BuildContext context) {
         title: 'Dashboard Overview',
         group: 'Navigation',
         icon: LucideIcons.layoutDashboard,
-        subtitle: 'Executive school metrics, attendance & timetable',
+        subtitle: 'Role-aware school, grades, attendance & scheduling overview',
         onSelect: () {
           appState.setTab(4);
           Navigator.of(context).pop();

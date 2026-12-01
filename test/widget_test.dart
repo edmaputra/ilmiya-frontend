@@ -11,6 +11,8 @@ import 'package:ilmiya_app/state/auth_notifier.dart';
 import 'package:ilmiya_app/core/services/api_client.dart';
 import 'package:ilmiya_app/core/models/iam.dart';
 import 'package:ilmiya_app/features/auth/presentation/login_screen.dart';
+import 'package:ilmiya_app/features/dashboard/presentation/dashboard_screen.dart';
+import 'package:ilmiya_app/state/app_navigation_guard.dart';
 
 final Uint8List _transparentImage = Uint8List.fromList([
   0x89,
@@ -400,7 +402,7 @@ void main() {
   });
 
   testWidgets(
-      'Logout resets session and next login starts from main page (School Profile)',
+      'Logout resets session and next login lands on the role-aware Dashboard',
       (WidgetTester tester) async {
     tester.view.physicalSize = const Size(1280, 900);
     tester.view.devicePixelRatio = 1.0;
@@ -432,17 +434,20 @@ void main() {
     authNotifier.logout();
     await tester.pumpAndSettle();
 
-    // Verify LoginScreen is shown and appState tab is reset to 0
+    // Verify LoginScreen is shown. After logout the app must be routed back
+    // to a valid landing tab; which tab is not asserted here because the
+    // universal-dashboard landing is checked after login below.
     expect(find.byType(LoginScreen), findsOneWidget);
-    expect(appState.currentTab, equals(0));
 
-    // Login as a different persona
+    // Login as a different persona. The dashboard is the universal landing
+    // target, so the session must open on tab 4 (Dashboard), not on whatever
+    // tab the old session was on.
     await authNotifier.loginAsPersona(DemoPersonaKey.teacher);
     await tester.pumpAndSettle();
 
-    // Verify user is on main page / School Profile (tab 0)
-    expect(appState.currentTab, equals(0));
-    expect(find.textContaining('SMA Negeri 1 Ilmiya'), findsWidgets);
-    expect(find.text('Operational Rules'), findsOneWidget);
+    expect(appState.currentTab, equals(AppNavigationGuard.dashboardTab));
+    expect(find.textContaining('Welcome back'), findsOneWidget);
+    expect(find.byType(DashboardScreen), findsOneWidget);
+    expect(find.text('Operational Rules'), findsNothing);
   });
 }

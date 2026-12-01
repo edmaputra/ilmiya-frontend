@@ -62,6 +62,18 @@ class AppPermissions {
   static const String attendanceRecordRead = 'attendance:record:read';
   static const String attendanceRecordCreate = 'attendance:record:create';
   static const String examGradeCreate = 'exam:grade:create';
+  static const String examGradeRead = 'exam:grade:read';
+  static const String examReportCardRead = 'exam:report-card:read';
+  static const String examReportCardPublish = 'exam:report-card:publish';
+
+  /// Finance / HR / Audit domains are still planned. These codes exist so the
+  /// dashboard catalog can gate cards against the same at-least-one rule every
+  /// other domain uses, and so a later service can grant them without a rename.
+  static const String financeRead = 'finance:read';
+  static const String financeWrite = 'finance:write';
+  static const String hrRead = 'hr:read';
+  static const String hrWrite = 'hr:write';
+  static const String auditLogRead = 'audit:log:read';
 
   /// Screen visibility sets — at least one permission grants view access.
   static const List<String> schoolProfileView = [
@@ -113,7 +125,28 @@ class AppPermissions {
     academicCourseRead,
     academicCourseWrite,
     examGradeCreate,
+    examGradeRead,
     studentProfileRead,
+  ];
+
+  static const List<String> examReportCardsView = [
+    examReportCardRead,
+    examReportCardPublish,
+    examGradeRead,
+  ];
+
+  static const List<String> financeView = [
+    financeRead,
+    financeWrite,
+  ];
+
+  static const List<String> hrView = [
+    hrRead,
+    hrWrite,
+  ];
+
+  static const List<String> auditLogView = [
+    auditLogRead,
   ];
 
   /// IAM Console sub-tab visibility sets.

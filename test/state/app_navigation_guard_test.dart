@@ -73,8 +73,25 @@ void main() {
       expect(
           AppNavigationGuard.canAccessTab(AppNavigationGuard.messagesTab, auth),
           isTrue);
+      // Regression: the grades case label was once deleted from this switch,
+      // which silently let every authenticated user open Courses & Grades.
+      // A scoped IAM user must not reach the gradebook through the dashboard.
+      expect(
+          AppNavigationGuard.canAccessTab(AppNavigationGuard.gradesTab, auth),
+          isFalse);
+      expect(
+          AppNavigationGuard.canViewTab(AppNavigationGuard.gradesTab, auth),
+          isFalse);
       expect(AppNavigationGuard.firstAccessibleTab(auth),
-          equals(AppNavigationGuard.iamTab));
+          equals(AppNavigationGuard.dashboardTab));
+    });
+
+    test('the dashboard is accessible to every authenticated user', () async {
+      final auth = await scopedAuth(const ['iam:user:read']);
+      expect(AppNavigationGuard.canAccessTab(AppNavigationGuard.dashboardTab, auth),
+          isTrue);
+      expect(AppNavigationGuard.canViewTab(AppNavigationGuard.dashboardTab, auth),
+          isTrue);
     });
 
     test('feature-flagged tabs stay out of primary navigation', () async {
@@ -88,7 +105,7 @@ void main() {
           isTrue);
       expect(
           AppNavigationGuard.canViewTab(AppNavigationGuard.dashboardTab, auth),
-          isFalse);
+          isTrue);
       expect(AppNavigationGuard.canViewTab(AppNavigationGuard.gradesTab, auth),
           isFalse);
       expect(
@@ -100,16 +117,30 @@ void main() {
           isTrue);
     });
 
-    test('platform sessions fall back to the Tenant Console', () async {
+    test('platform sessions fall back to the dashboard, then Tenant Console',
+        () async {
       final auth = AuthNotifier();
       await auth.loginAsPersona(DemoPersonaKey.superadmin);
 
       expect(AppNavigationGuard.firstAccessibleTab(auth),
-          equals(AppNavigationGuard.tenantConsoleTab));
+          equals(AppNavigationGuard.dashboardTab));
+      expect(
+          AppNavigationGuard.canAccessTab(
+              AppNavigationGuard.dashboardTab, auth),
+          isTrue);
       expect(
           AppNavigationGuard.canAccessTab(
               AppNavigationGuard.schoolProfileTab, auth),
           isFalse);
+    });
+
+    test('unauthenticated sessions do not open the dashboard', () async {
+      final auth = AuthNotifier();
+      auth.logout();
+      expect(AppNavigationGuard.canAccessTab(AppNavigationGuard.dashboardTab,
+          auth), isFalse);
+      expect(AppNavigationGuard.canViewTab(AppNavigationGuard.dashboardTab,
+          auth), isFalse);
     });
   });
 
@@ -125,10 +156,10 @@ void main() {
 
       state.setTab(AppNavigationGuard.profileTab);
       state.setTab(AppNavigationGuard.schoolProfileTab);
-      expect(state.currentTab, equals(AppNavigationGuard.iamTab));
+      expect(state.currentTab, equals(AppNavigationGuard.dashboardTab));
 
-      state.setTab(AppNavigationGuard.iamTab);
-      expect(state.currentTab, equals(AppNavigationGuard.iamTab));
+      state.setTab(AppNavigationGuard.dashboardTab);
+      expect(state.currentTab, equals(AppNavigationGuard.dashboardTab));
 
       state.setTab(AppNavigationGuard.messagesTab);
       expect(state.currentTab, equals(AppNavigationGuard.messagesTab));

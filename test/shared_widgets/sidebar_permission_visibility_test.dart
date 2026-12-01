@@ -126,7 +126,7 @@ void main() {
     await pumpSidebar(tester, auth);
 
     expect(find.text('School Profile'), findsOneWidget);
-    expect(find.text('Executive Dashboard'), findsNothing);
+    expect(find.text('Dashboard'), findsOneWidget);
     expect(find.text('Courses & Grades'), findsNothing);
   });
 
