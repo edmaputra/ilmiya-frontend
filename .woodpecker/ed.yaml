@@ -45,18 +45,21 @@ steps:
   # ---------------------------------------------------------------
   - name: build-and-push-image
     image: gcr.io/go-containerregistry/crane:debug
+    # crane:debug has no /bin/sh, only BusyBox at /busybox/sh
+    entrypoint: ["/busybox/sh", "-c", "echo $CI_SCRIPT | base64 -d | /busybox/sh -e"]
     environment:
       REG_USER:
         from_secret: registry_user
       REG_TOKEN:
         from_secret: registry_token
     commands:
-      - REG=git.int.edmaputra.my.id
-      - IMG=$REG/edmaputra/ilmiya-frontend:${CI_PIPELINE_NUMBER}
-      - crane auth login $REG -u "$REG_USER" -p "$REG_TOKEN"
-      - crane append --platform linux/amd64 --insecure -b nginx:alpine -f layer.tar -t $IMG
-      - crane mutate --insecure $IMG --entrypoint=/docker-entrypoint.sh --cmd=nginx,-g,"daemon off;" -t $IMG
-      - crane config --insecure $IMG
+      - |
+        REG=git.int.edmaputra.my.id
+        IMG=$REG/edmaputra/ilmiya-frontend:${CI_PIPELINE_NUMBER}
+        crane auth login $REG -u "$REG_USER" -p "$REG_TOKEN"
+        crane append --platform linux/amd64 --insecure -b nginx:alpine -f layer.tar -t $IMG
+        crane mutate --insecure $IMG --entrypoint=/docker-entrypoint.sh --cmd=nginx,-g,"daemon off;" -t $IMG
+        crane config --insecure $IMG
     backend_options:
       kubernetes:
         resources:
