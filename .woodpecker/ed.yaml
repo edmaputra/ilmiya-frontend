@@ -1,0 +1,87 @@
+when:
+  - event: [push, manual]
+    branch: [main, master]
+
+clone:
+  git:
+    image: woodpeckerci/plugin-git
+    settings:
+      recursive: true
+      submodule-override:
+        .agents: https://github.com/edmaputra/ed-agent-standards.git
+
+steps:
+  # ---------------------------------------------------------------
+  # 1. Build Flutter web + assemble the image files
+  # ---------------------------------------------------------------
+  - name: build-flutter-web
+    image: ghcr.io/cirruslabs/flutter:stable
+    commands:
+      - flutter config --no-analytics
+      - flutter config --enable-web
+      - flutter pub get
+      # API URL is finalised in Phase 8C
+      - >
+        flutter build web --release --no-wasm-dry-run
+        --dart-define=ILMIYA_API_BASE_URL=https://ilmiya.edmaputra.my.id
+        --dart-define=ILMIYA_DEFAULT_TENANT_ID=tenant-lincoln-high-001
+      - 'test -f build/web/index.html || { echo "ERROR: build/web/index.html missing"; exit 1; }'
+      # same file layout as the Dockerfile's runtime stage
+      - mkdir -p layer/usr/share/nginx/html layer/etc/nginx/conf.d
+      - cp -r build/web/. layer/usr/share/nginx/html/
+      - cp nginx.conf layer/etc/nginx/conf.d/default.conf
+      - cp docker-entrypoint.sh layer/docker-entrypoint.sh
+      - chmod 755 layer/docker-entrypoint.sh
+      - tar -C layer -cf layer.tar .
+      - ls -lh layer.tar
+    backend_options:
+      kubernetes:
+        resources:
+          requests: { cpu: 500m, memory: 512Mi }
+          limits: { cpu: 2000m, memory: 2Gi }
+
+  # ---------------------------------------------------------------
+  # 2. nginx:alpine + layer.tar → push (no Docker, no privileges)
+  # ---------------------------------------------------------------
+  - name: build-and-push-image
+    image: gcr.io/go-containerregistry/crane:debug
+    environment:
+      REG_USER:
+        from_secret: registry_user
+      REG_TOKEN:
+        from_secret: registry_token
+    commands:
+      - REG=git.int.edmaputra.my.id
+      - IMG=$REG/edmaputra/ilmiya-frontend:${CI_PIPELINE_NUMBER}
+      - crane auth login $REG -u "$REG_USER" -p "$REG_TOKEN"
+      - crane append --platform linux/amd64 --insecure -b nginx:alpine -f layer.tar -t $IMG
+      - crane mutate --insecure $IMG --entrypoint=/docker-entrypoint.sh --cmd=nginx,-g,"daemon off;" -t $IMG
+      - crane config --insecure $IMG
+    backend_options:
+      kubernetes:
+        resources:
+          requests: { cpu: 100m, memory: 128Mi }
+          limits: { cpu: 500m, memory: 512Mi }
+
+  # ---------------------------------------------------------------
+  # 3. Bump the tag in homelabs → Argo CD deploys (active from Phase 8B)
+  # ---------------------------------------------------------------
+  - name: bump-homelabs
+    image: alpine/git:latest
+    environment:
+      GH_TOKEN:
+        from_secret: homelabs_token
+    commands:
+      - git clone --depth 1 https://x-access-token:$GH_TOKEN@github.com/edmaputra/homelabs.git /tmp/homelabs
+      - |
+        cd /tmp/homelabs
+        F=apps/ilmiya-frontend/kustomization.yaml
+        if [ ! -f "$F" ]; then
+          echo "No $F yet (created in Phase 8B) - skipping bump"
+          exit 0
+        fi
+        sed -i "s/newTag: .*/newTag: \"${CI_PIPELINE_NUMBER}\"/" "$F"
+        git config user.name "woodpecker-ci"
+        git config user.email "ci@ed.local"
+        git commit -am "ilmiya-frontend -> ${CI_PIPELINE_NUMBER}" || { echo "no change"; exit 0; }
+        git push
